@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, HOST, PORT, DEMO, DATA_DIR, getProfile, saveProfile, getSourcesConfig, saveSourcesConfig, getTaxonomy, saveTaxonomy, bumpStamp } from './src/config.js';
 import { getDb, now, parseJson } from './src/db.js';
-import { runScan, scanState, sourceStatuses, lastScan, startScheduler, upsertJobs } from './src/scan.js';
+import { runScan, scanState, sourceStatuses, lastScan, startScheduler, upsertJobs, scanHistory, postingHistory, otherProcessScan } from './src/scan.js';
 import { listJobs, jobDetail, BUILTIN_VIEWS, DEFAULT_FILTERS } from './src/analyze.js';
 import { listResumes, getResume, addResume, updateResume, deleteResume, resumeFilePath, createTailoredCopy, resumeReview, getDefaults, setDefault, RESUME_TAGS, MAX_RESUME_BYTES } from './src/resumes.js';
 import { setTracker, trackerRows, prepareApplication, recordOpened, confirmSubmitted, jobEvents, TRACKER_STATUSES } from './src/tracker.js';
@@ -79,11 +79,27 @@ route('PUT', '/api/sources', ({ body }) => {
     s.industries = (s.industries || []).filter(Boolean);
     s.priority = Math.max(0, Math.min(1, Number(s.priority ?? 0.5)));
   }
-  cfg.requestIntervalMs = Math.max(500, Number(cfg.requestIntervalMs || 1500));
-  saveSourcesConfig(cfg);
+  const cur = getSourcesConfig();
+  saveSourcesConfig({
+    ...cur,
+    sources: cfg.sources,
+    requestIntervalMs: Math.max(250, Number(cfg.requestIntervalMs ?? cur.requestIntervalMs ?? 1000)),
+    concurrency: Math.max(1, Math.min(8, Number(cfg.concurrency ?? cur.concurrency ?? 3))),
+  });
   return sourceStatuses();
 });
 
+route('PUT', '/api/sources/settings', ({ body }) => {
+  const cur = getSourcesConfig();
+  saveSourcesConfig({
+    ...cur,
+    requestIntervalMs: Math.max(250, Number(body?.requestIntervalMs ?? cur.requestIntervalMs ?? 1000)),
+    concurrency: Math.max(1, Math.min(8, Number(body?.concurrency ?? cur.concurrency ?? 3))),
+  });
+  const { sources, knownSampleIds, ...rest } = getSourcesConfig();
+  return rest;
+});
+route('GET', '/api/sources/config', () => { const { sources, knownSampleIds, ...rest } = getSourcesConfig(); return rest; });
 route('GET', '/api/taxonomy', () => getTaxonomy());
 route('PUT', '/api/taxonomy', ({ body }) => {
   if (!body?.roleCategories || !body?.skills || !body?.majors) throw new HttpError(400, 'Taxonomy must keep roleCategories, skills and majors');
@@ -94,10 +110,14 @@ route('PUT', '/api/taxonomy', ({ body }) => {
 // ---- Scans ------------------------------------------------------------------
 route('POST', '/api/scan', ({ body }) => {
   const st = scanState();
+  const other = otherProcessScan();
+  if (other) throw new HttpError(409, `Another scan (process ${other.pid}) is already running.`);
   if (!st.running) runScan({ trigger: 'manual', onlySourceIds: body?.sourceIds || null }).catch((e) => console.error(e));
   return scanState();
 });
 route('GET', '/api/scan', () => ({ ...scanState(), lastScan: lastScan(), sources: sourceStatuses() }));
+route('GET', '/api/scans', () => scanHistory(30));
+route('GET', '/api/jobs/:id/history', ({ params }) => postingHistory(Number(params.id)));
 
 // ---- Jobs -------------------------------------------------------------------
 const filtersFrom = (url) => parseJson(url.searchParams.get('filters'), {});

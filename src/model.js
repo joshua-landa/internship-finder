@@ -77,3 +77,12 @@ export function isInternshipLike(job, taxonomy) {
   const hay = norm(`${job.title} ${job.employmentType}`);
   return taxonomy.internshipMarkers.some((m) => new RegExp(`(^| )${norm(m)}s?( |$)`).test(hay));
 }
+
+// Rebuild a NormalizedJob from a stored row (used when a source says a posting is unchanged).
+export function rowToJob(r) {
+  return makeJob({
+    externalId: r.external_id, company: r.company, title: r.title, location: r.location, remote: r.remote, employmentType: r.employment_type,
+    department: r.department, description: r.description, postedAt: r.posted_at, updatedAt: r.updated_at, closeDate: r.close_date, pay: r.pay,
+    postingUrl: r.posting_url, applyUrl: r.apply_url, requisitionId: r.requisition_id,
+  });
+}

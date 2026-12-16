@@ -41,8 +41,10 @@ export function scoreJob({ job, cls, elig, diff, profile }) {
   why.freshness = f.reason;
 
   const total = Object.entries(WEIGHTS).reduce((a, [k, w]) => a + w * (comp[k] ?? 0), 0);
+  const base = total - WEIGHTS.freshness * comp.freshness; // everything except the clock-dependent part
   return {
     total: Math.round(total * 10) / 10,
+    base,
     components: Object.fromEntries(Object.entries(WEIGHTS).map(([k, w]) => [k, { weight: w, value: Math.round((comp[k] ?? 0) * 100) / 100, points: Math.round(w * (comp[k] ?? 0) * 10) / 10, why: why[k] }])),
     deadlineSoon: f.deadlineSoon,
     ageDays: f.ageDays,
@@ -60,4 +62,16 @@ export function freshness(job, nowMs = Date.now()) {
   if (deadlineSoon) score = Math.max(score, 0.9);
   const reason = [ageDays !== null ? `Posted ${ageDays}d ago` : 'Post date unknown', daysToClose !== null ? (daysToClose >= 0 ? `closes in ${daysToClose}d` : 'deadline passed') : null].filter(Boolean).join(', ') + '.';
   return { score, reason, deadlineSoon, ageDays, daysToClose };
+}
+
+// Re-apply the clock-dependent freshness component to a stored score.
+export function withFreshness(stored, job, nowMs = Date.now()) {
+  const f = freshness(job, nowMs);
+  const total = stored.base + WEIGHTS.freshness * f.score;
+  return {
+    total: Math.round(total * 10) / 10,
+    base: stored.base,
+    components: { ...stored.components, freshness: { weight: WEIGHTS.freshness, value: Math.round(f.score * 100) / 100, points: Math.round(WEIGHTS.freshness * f.score * 10) / 10, why: f.reason } },
+    deadlineSoon: f.deadlineSoon, ageDays: f.ageDays, daysToClose: f.daysToClose,
+  };
 }

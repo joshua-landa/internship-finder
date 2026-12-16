@@ -88,7 +88,7 @@ function renderScanStatus() {
   } else {
     const errs = m.sources.filter((s) => s.enabled && s.status?.last_error).length;
     const lastOk = m.sources.map((s) => s.status?.last_success_at).filter(Boolean).sort().pop();
-    el.textContent = `Last successful scan: ${fmtTime(lastOk)}${errs ? ` · ${errs} source error${errs > 1 ? 's' : ''}` : ''}`;
+    el.textContent = `Last successful scan: ${fmtTime(lastOk)}${errs ? ` · ${errs} source error${errs > 1 ? 's' : ''}` : ''}${m.scan.nextScheduledAt ? ` · next ${fmtTime(m.scan.nextScheduledAt)}` : ''}`;
     el.classList.toggle('err-text', errs > 0);
     btn.disabled = false;
   }
@@ -99,7 +99,7 @@ async function startScan(sourceIds) {
 }
 async function pollScan() {
   const st = await api('GET', '/api/scan');
-  S.meta.scan = { running: st.running, progress: st.progress };
+  S.meta.scan = { running: st.running, progress: st.progress, nextScheduledAt: st.nextScheduledAt };
   S.meta.sources = st.sources;
   renderScanStatus();
   if (st.running) setTimeout(pollScan, 1500);
@@ -269,6 +269,7 @@ function jobCard(j) {
       h('span', { class: `badge ${DIFF_CLASS[j.difficulty.label]}` }, j.difficulty.label),
       j.score.deadlineSoon ? h('span', { class: 'badge bad' }, `Closes in ${j.score.daysToClose}d`) : null,
       j.status === 'closed' ? h('span', { class: 'badge muted' }, `Closed ${fmtDate(j.closedAt)}`) : null,
+      changeBadge(j),
       j.tracker?.status ? h('span', { class: 'badge track' }, j.tracker.status) : null),
     h('p', { class: 'why' }, h('b', {}, 'Why it matched: '), j.matchedOn ? `${j.categoryLabel} title (“${j.matchedOn}”). ` : 'Not a target role family. ', j.difficulty.explanation),
     h('p', { class: 'why' }, h('b', {}, 'Eligibility: '), j.eligibility.reason),
@@ -283,6 +284,14 @@ function jobCard(j) {
         h('button', { class: 'small ghost', onclick: () => quickTrack(j.id, 'Dismissed') }, 'Dismiss'))),
   );
   return card;
+}
+
+function changeBadge(j) {
+  const days = (s) => (s ? (Date.now() - new Date(s).getTime()) / 86400000 : Infinity);
+  if (j.reopenedCount && j.status === 'open') return h('span', { class: 'badge ok', title: 'This posting closed and was published again' }, 'Reopened');
+  if (days(j.dateFound) <= 2) return h('span', { class: 'badge ok', title: `First seen ${fmtTime(j.dateFound)}` }, 'New');
+  if (j.lastChangedAt && j.lastChangedAt !== j.dateFound && days(j.lastChangedAt) <= 7) return h('span', { class: 'badge ok', title: 'Text changed since first seen; see History in the details' }, `Updated ${fmtDate(j.lastChangedAt)}`);
+  return null;
 }
 
 async function quickTrack(id, status) {
@@ -304,7 +313,8 @@ function selectJob(id) {
 async function openDetail(id, host = $('#detail')) {
   if (!host) return;
   host.replaceChildren(h('div', { class: 'loading' }, 'Loading…'));
-  const [d, lib] = await Promise.all([api('GET', `/api/jobs/${id}`), api('GET', '/api/resumes')]);
+  const [d, lib, hist] = await Promise.all([api('GET', `/api/jobs/${id}`), api('GET', '/api/resumes'), api('GET', `/api/jobs/${id}/history`)]);
+  d.postingHistory = hist;
   S.detail = d;
   S.resumes = lib.resumes;
   host.replaceChildren(renderDetail(d));
@@ -369,8 +379,22 @@ function renderDetail(d) {
 
     section('Posting text', h('pre', { class: 'desc' }, d.description || '(no description)'), null, true),
 
-    d.events?.length ? section('History', h('ul', { class: 'events' }, d.events.map((e) => h('li', {}, `${fmtTime(e.at)} — ${e.kind === 'status' ? `status ${e.detail.from || 'none'} → ${e.detail.to || 'none'}` : e.kind === 'applied' ? `applied with ${e.detail.resume ? e.detail.resume.name : 'no resume recorded'}` : e.kind}`)))) : null,
+    section(`Posting history (${d.postingHistory.versions.length} version${d.postingHistory.versions.length === 1 ? '' : 's'})`, postingHistoryView(d), null, true),
+
+    d.events?.length ? section('Your activity', h('ul', { class: 'events' }, d.events.map((e) => h('li', {}, `${fmtTime(e.at)} — ${e.kind === 'status' ? `status ${e.detail.from || 'none'} → ${e.detail.to || 'none'}` : e.kind === 'applied' ? `applied with ${e.detail.resume ? e.detail.resume.name : 'no resume recorded'}` : e.kind}`)))) : null,
   );
+}
+
+function postingHistoryView(d) {
+  const ph = d.postingHistory;
+  const label = { first_seen: 'First seen', changed: 'Changed', closed: 'Closed (no longer listed)', reopened: 'Reopened' };
+  return h('div', {},
+    h('p', { class: 'muted small-text' }, `First seen ${fmtTime(d.dateFound)} · last seen ${fmtTime(d.lastSeen)}${d.reopenedCount ? ` · reopened ${d.reopenedCount}×` : ''}`),
+    h('ul', { class: 'events' }, ph.events.map((e) => h('li', {},
+      h('b', {}, `${fmtTime(e.at)} — ${label[e.kind] || e.kind}`), e.detail.backfilled ? h('span', { class: 'muted small-text' }, ' (from the first scan)') : null,
+      e.kind === 'changed' ? h('div', { class: 'small-text' }, e.detail.summary || '',
+        (e.detail.requirementsAdded || []).map((l) => h('div', { class: 'diff add' }, '+ ', l)),
+        (e.detail.requirementsRemoved || []).map((l) => h('div', { class: 'diff del' }, '− ', l))) : null))));
 }
 
 function section(title, body, tone, collapsed = false) {
@@ -755,10 +779,10 @@ async function renderProfile() {
 async function renderSources() {
   await loadMeta();
   const cfgSources = S.meta.sources.map(({ status, openCount, ...s }) => s);
-  const save = async (next) => { await api('PUT', '/api/sources', { requestIntervalMs: 1500, sources: next }); toast('Sources saved'); await loadMeta(); render(); };
+  const save = async (next) => { await api('PUT', '/api/sources', { sources: next }); toast('Sources saved'); await loadMeta(); render(); };
 
   const table = h('table', { class: 'grid' },
-    h('thead', {}, h('tr', {}, ['On', 'Employer', 'Type / board', 'Industries', 'Priority', 'Open', 'Last success', 'Last error', ''].map((x) => h('th', {}, x)))),
+    h('thead', {}, h('tr', {}, ['On', 'Employer', 'Type / board', 'Industries', 'Priority', 'Open', 'Last success', 'Last run', 'Problems', ''].map((x) => h('th', {}, x)))),
     h('tbody', {}, S.meta.sources.map((s, i) => h('tr', { class: s.status?.last_error ? 'row-err' : '' },
       h('td', {}, h('input', { type: 'checkbox', checked: s.enabled, onchange: (e) => { cfgSources[i].enabled = e.target.checked; save(cfgSources); } })),
       h('td', {}, h('b', {}, s.company), h('div', { class: 'muted' }, s.id)),
@@ -767,7 +791,9 @@ async function renderSources() {
       h('td', {}, h('input', { type: 'number', min: 0, max: 1, step: 0.1, value: s.priority ?? 0.5, class: 'tiny', onchange: (e) => { cfgSources[i].priority = Number(e.target.value); save(cfgSources); } })),
       h('td', { class: 'num' }, s.openCount),
       h('td', {}, fmtTime(s.status?.last_success_at), s.status?.last_count !== undefined && s.status?.last_count !== null ? h('div', { class: 'muted small-text' }, `${s.status.last_count} internships, +${s.status.last_new} new, ${s.status.last_closed} closed`) : null),
-      h('td', { class: 'err-text small-text' }, s.status?.last_error || ''),
+      h('td', { class: 'small-text' }, s.lastRun ? `${(s.lastRun.duration_ms / 1000).toFixed(1)}s · ${s.lastRun.attempts} request${s.lastRun.attempts === 1 ? '' : 's'}${JSON.parse(s.lastRun.retries || '[]').length ? ` (${JSON.parse(s.lastRun.retries).length} retried)` : ''}` : '—',
+        s.health && s.health.runs > 1 ? h('div', { class: 'muted' }, `${s.health.ok}/${s.health.runs} runs OK, avg ${(s.health.avg_ms / 1000).toFixed(1)}s`) : null),
+      h('td', { class: 'small-text' }, s.status?.last_error ? h('div', { class: 'err-text' }, s.status.last_error) : null, s.status?.last_warning ? h('div', { class: 'warn-text' }, s.status.last_warning) : null),
       h('td', {}, h('button', { class: 'small', disabled: !s.enabled, onclick: () => startScan([s.id]) }, 'Scan'),
         h('button', { class: 'small ghost', onclick: () => { if (confirm(`Remove ${s.company} from sources? Existing postings stay in history.`)) save(cfgSources.filter((_, j) => j !== i)); } }, 'Remove'))))));
 
@@ -815,10 +841,40 @@ async function renderSources() {
       catch (e) { toast(e.message, 'err'); }
     } }, 'Save rules'));
 
+  const [scans, settings] = await Promise.all([api('GET', '/api/scans'), scanSettingsPanel()]);
+  const history = h('details', { class: 'panel' }, h('summary', {}, `Scan history (last ${scans.length})`),
+    h('table', { class: 'grid' }, h('thead', {}, h('tr', {}, ['Started', 'Trigger', 'Duration', 'Parallel', 'Sources', 'Failed', 'Fetched', 'Internships', 'New', 'Changed', 'Closed', 'Reopened'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, scans.map((x) => h('tr', { class: x.failed ? 'row-err' : '' }, h('td', {}, fmtTime(x.startedAt)), h('td', {}, x.interrupted ? 'interrupted' : x.trigger), h('td', { class: 'num' }, x.durationMs !== null ? `${(x.durationMs / 1000).toFixed(1)}s` : '—'),
+        [x.concurrency, x.sources, x.failed, x.fetched, x.kept, x.added, x.changed, x.closed, x.reopened].map((n) => h('td', { class: 'num' }, n)))))));
   return h('div', { class: 'page' },
     h('div', { class: 'page-head' }, h('h2', {}, 'Sources'), h('button', { class: 'primary', onclick: () => startScan() }, 'Scan all enabled')),
     h('p', { class: 'notice' }, 'Sources are official public job-board APIs (Greenhouse, Lever, Ashby), optional USAJOBS, and robots-allowed employer pages. The app never logs in, never bypasses CAPTCHAs, and waits between requests.'),
-    table, add, manual, taxonomy);
+    settings, table, history, add, manual, taxonomy);
+}
+
+async function scanSettingsPanel() {
+  const cfg = await api('GET', '/api/sources/config');
+  const p = structuredClone(S.meta.profile);
+  let conc, gap, every;
+  const next = S.meta.scan.nextScheduledAt;
+  return h('div', { class: 'panel' }, h('h3', {}, 'Scanning schedule and pace'),
+    h('div', { class: 'form-row' },
+      h('label', { class: 'field' }, 'Automatic scan every N hours (0 = off)', (every = h('input', { type: 'number', min: 0, step: 1, value: p.scan.intervalHours || 0, class: 'tiny' }))),
+      h('label', { class: 'field' }, 'Sources fetched in parallel (1–8)', (conc = h('input', { type: 'number', min: 1, max: 8, value: cfg.concurrency ?? 3, class: 'tiny' }))),
+      h('label', { class: 'field' }, 'Minimum gap between requests to one provider (ms)', (gap = h('input', { type: 'number', min: 250, step: 250, value: cfg.requestIntervalMs ?? 1000, class: 'tiny' }))),
+      h('button', { onclick: async () => {
+        try {
+          await api('PUT', '/api/sources/settings', { concurrency: Number(conc.value), requestIntervalMs: Number(gap.value) });
+          p.scan.intervalHours = Number(every.value) || 0;
+          await api('PUT', '/api/profile', p);
+          await loadMeta();
+          toast('Scan settings saved');
+          render();
+        } catch (e) { toast(e.message, 'err'); }
+      } }, 'Save')),
+    h('p', { class: 'muted small-text' },
+      p.scan.intervalHours ? `Next automatic scan: ${fmtTime(next)} — only while this app is running. If the app is closed when a scan is due, one runs about a minute after you start it again. ` : 'Automatic scans are off. ',
+      'To scan while the app is closed, schedule “npm run scan” with Windows Task Scheduler (see the README). Parallel sources never send overlapping requests to the same provider; each provider gets one request at a time with the gap above.'));
 }
 
 // ---------- boot ----------

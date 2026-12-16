@@ -1,4 +1,5 @@
 // Small shared helpers: HTML to text, normalization, polite HTTP.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { USER_AGENT } from './config.js';
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', hellip: '…', bull: '•', middot: '·' };
@@ -68,19 +69,66 @@ export const hasPhrase = (text, phrase) => phraseRegex(phrase).test(text);
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function httpGet(url, { headers = {}, timeoutMs = 30000, as = 'json' } = {}) {
-  const res = await fetch(url, {
-    headers: { 'User-Agent': USER_AGENT, Accept: as === 'json' ? 'application/json' : 'text/html,*/*', ...headers },
-    signal: AbortSignal.timeout(timeoutMs),
-    redirect: 'follow',
+// ---- Polite HTTP: per-host pacing, bounded retries, per-source measurements -------------
+// Every request to the same host waits for the previous one to finish and for minIntervalMs to
+// pass since it started, so running several sources at once never sends parallel requests to one
+// provider. Retries only on network errors, timeouts, 429 and 5xx, with exponential backoff and
+// jitter, honoring Retry-After (capped). 4xx answers are final (a wrong board name stays wrong).
+export const requestContext = new AsyncLocalStorage();
+export const httpPolicy = { minIntervalMs: 1000, maxAttempts: 3, baseBackoffMs: 1000, maxRetryAfterMs: 60000 };
+const hostQueues = new Map(); // host -> { tail: Promise, lastStart: number }
+
+async function hostGate(host, fn) {
+  const q = hostQueues.get(host) || { tail: Promise.resolve(), lastStart: 0 };
+  hostQueues.set(host, q);
+  const run = q.tail.then(async () => {
+    const wait = q.lastStart + httpPolicy.minIntervalMs - Date.now();
+    if (wait > 0) await sleep(wait);
+    q.lastStart = Date.now();
+    return fn();
   });
-  if (!res.ok) {
-    const err = new Error(`HTTP ${res.status} from ${new URL(url).host}`);
-    err.status = res.status;
-    throw err;
-  }
-  return as === 'json' ? res.json() : res.text();
+  q.tail = run.catch(() => {});
+  return run;
 }
+
+const retryable = (e) => !e.status || e.status === 429 || e.status >= 500;
+
+export async function httpGet(url, { headers = {}, timeoutMs = 30000, as = 'json', maxAttempts = httpPolicy.maxAttempts } = {}) {
+  const host = new URL(url).host;
+  const stats = requestContext.getStore();
+  for (let attempt = 1; ; attempt++) {
+    const t0 = performance.now();
+    try {
+      const out = await hostGate(host, async () => {
+        const res = await fetch(url, {
+          headers: { 'User-Agent': USER_AGENT, Accept: as === 'json' ? 'application/json' : 'text/html,*/*', ...headers },
+          signal: AbortSignal.timeout(timeoutMs),
+          redirect: 'follow',
+        });
+        if (!res.ok) {
+          const err = new Error(`HTTP ${res.status} from ${host}`);
+          err.status = res.status;
+          err.retryAfter = res.headers.get('retry-after');
+          throw err;
+        }
+        const body = await res.text();
+        if (stats) { stats.bytes += body.length; stats.status = res.status; }
+        return as === 'json' ? JSON.parse(body) : body;
+      });
+      if (stats) { stats.requests++; stats.attempts++; stats.httpMs += performance.now() - t0; }
+      return out;
+    } catch (e) {
+      if (stats) { stats.attempts++; stats.httpMs += performance.now() - t0; stats.status = e.status || null; }
+      if (attempt >= maxAttempts || !retryable(e)) { if (stats) stats.failures++; throw e; }
+      const ra = Number(e.retryAfter) * 1000;
+      const backoff = Number.isFinite(ra) && ra > 0 ? Math.min(ra, httpPolicy.maxRetryAfterMs) : httpPolicy.baseBackoffMs * 3 ** (attempt - 1) * (0.75 + Math.random() * 0.5);
+      if (stats) stats.retries.push({ attempt, error: e.message, waitMs: Math.round(backoff) });
+      await sleep(backoff);
+    }
+  }
+}
+
+export const newRequestStats = () => ({ requests: 0, attempts: 0, failures: 0, httpMs: 0, bytes: 0, status: null, retries: [] });
 
 export function isoOrNull(v) {
   if (v === null || v === undefined || v === '') return null;

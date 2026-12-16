@@ -151,3 +151,66 @@ export const now = () => new Date().toISOString();
 export const parseJson = (s, fallback) => {
   try { return s ? JSON.parse(s) : fallback; } catch { return fallback; }
 };
+// 2: posting history, per-source run metrics, reopen tracking, cross-process scan lock.
+MIGRATIONS.push((d) => {
+  addColumn(d, 'jobs', 'reopened_count', 'INTEGER DEFAULT 0');
+  addColumn(d, 'jobs', 'last_changed_at', 'TEXT');
+  addColumn(d, 'source_status', 'last_fetched', 'INTEGER');
+  addColumn(d, 'source_status', 'last_warning', 'TEXT');
+  addColumn(d, 'scans', 'pid', 'INTEGER');
+  d.exec(`
+  CREATE TABLE IF NOT EXISTS job_versions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+    seen_at TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    title TEXT, location TEXT, close_date TEXT, pay TEXT,
+    description TEXT
+  );
+  CREATE INDEX IF NOT EXISTS job_versions_job ON job_versions(job_id, id);
+  CREATE TABLE IF NOT EXISTS posting_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+    scan_id INTEGER,
+    at TEXT NOT NULL,
+    kind TEXT NOT NULL,           -- first_seen | changed | closed | reopened
+    detail TEXT DEFAULT '{}'
+  );
+  CREATE INDEX IF NOT EXISTS posting_events_job ON posting_events(job_id, id);
+  CREATE INDEX IF NOT EXISTS posting_events_at ON posting_events(at);
+  CREATE TABLE IF NOT EXISTS source_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    scan_id INTEGER,
+    source_id TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    duration_ms INTEGER, fetch_ms INTEGER, ingest_ms INTEGER,
+    requests INTEGER, attempts INTEGER, bytes INTEGER, http_status INTEGER,
+    fetched INTEGER, kept INTEGER, added INTEGER, changed INTEGER, unchanged INTEGER,
+    merged INTEGER, closed INTEGER, reopened INTEGER,
+    ok INTEGER NOT NULL, error TEXT, warning TEXT, retries TEXT DEFAULT '[]'
+  );
+  CREATE INDEX IF NOT EXISTS source_runs_source ON source_runs(source_id, id);
+  CREATE INDEX IF NOT EXISTS jobs_source_status ON jobs(source_id, status);
+  `);
+  // Backfill: every existing posting gets its first version and a first_seen event dated when it was found.
+  d.exec(`INSERT INTO job_versions (job_id, seen_at, content_hash, title, location, close_date, pay, description)
+          SELECT id, date_found, COALESCE(content_hash, ''), title, location, close_date, pay, description FROM jobs
+          WHERE id NOT IN (SELECT job_id FROM job_versions)`);
+  d.exec(`INSERT INTO posting_events (job_id, at, kind, detail)
+          SELECT id, date_found, 'first_seen', '{"backfilled":true}' FROM jobs
+          WHERE id NOT IN (SELECT job_id FROM posting_events WHERE kind = 'first_seen')`);
+  d.exec(`INSERT INTO posting_events (job_id, at, kind, detail)
+          SELECT id, closed_at, 'closed', '{"backfilled":true}' FROM jobs
+          WHERE status = 'closed' AND closed_at IS NOT NULL AND id NOT IN (SELECT job_id FROM posting_events WHERE kind = 'closed')`);
+});
+// 3: persisted analysis. One row per posting; `key` says which inputs produced it, so a row is
+// reused until the posting, the profile, the résumés, the rules or the analysis code change.
+MIGRATIONS.push((d) => {
+  d.exec(`
+  CREATE TABLE IF NOT EXISTS analysis (
+    job_id INTEGER PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
+    key TEXT NOT NULL,
+    computed_at TEXT NOT NULL,
+    data TEXT NOT NULL
+  );`);
+});

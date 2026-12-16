@@ -1,0 +1,4 @@
+# Résumé fixtures are byte-exact test inputs: never convert line endings.
+*.pdf binary
+*.docx binary
+*.png binary
