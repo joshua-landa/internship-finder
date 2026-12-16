@@ -73,6 +73,7 @@ async function loadMeta() {
   if (!S.filters) S.filters = structuredClone(S.meta.defaultFilters);
   $('#demo-banner').hidden = !S.meta.demo;
   document.body.classList.toggle('demo', S.meta.demo);
+  $('#scan-btn').hidden = S.meta.demo;
   renderScanStatus();
 }
 
@@ -115,10 +116,17 @@ $('#scan-btn').addEventListener('click', () => startScan().catch((e) => toast(e.
 $('#tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');
   if (!b) return;
-  S.tab = b.dataset.tab;
-  for (const x of $('#tabs').children) x.classList.toggle('active', x === b);
-  render();
+  location.hash = b.dataset.tab;
 });
+// The open tab lives in the URL (#sources), so tabs can be linked and survive a reload.
+function tabFromHash() {
+  const [t, id] = location.hash.slice(1).split('/');
+  S.openJobId = t === 'jobs' && Number(id) ? Number(id) : null;
+  const btn = [...$('#tabs').children].find((x) => x.dataset.tab === t);
+  S.tab = btn ? t : 'jobs';
+  for (const x of $('#tabs').children) x.classList.toggle('active', x.dataset.tab === S.tab);
+}
+window.addEventListener('hashchange', () => { tabFromHash(); render(); });
 
 async function render() {
   const app = $('#app');
@@ -420,9 +428,7 @@ function trackerEditor(d, tr) {
     h('p', { class: 'muted small-text' }, 'Mark “Applied” here only if you applied outside the guided flow.'));
 }
 function gotoTab(tab) {
-  S.tab = tab;
-  for (const x of $('#tabs').children) x.classList.toggle('active', x.dataset.tab === tab);
-  render();
+  if (location.hash.slice(1) === tab) { tabFromHash(); render(); } else location.hash = tab;
 }
 
 // ---------- modals ----------
@@ -584,7 +590,7 @@ async function renderResumes() {
         }))))))));
 
   return h('div', { class: 'page' },
-    h('div', { class: 'page-head' }, h('h2', {}, 'Resume library'), h('a', { class: 'button', href: '/api/export/backup.zip' }, 'Export backup (.zip)')),
+    h('div', { class: 'page-head' }, h('h2', {}, 'Resume library'), h('a', { class: 'button', href: '/api/export/backup.zip', onclick: (e) => { if (!confirm('The backup contains your résumé files, profile (including any eligibility answers and GPA), and application tracker. Store it somewhere private and do not upload or share it. Continue?')) e.preventDefault(); } }, 'Export backup (.zip)')),
     upload, list, S.resumes.length ? matrix : null);
 }
 
@@ -1005,7 +1011,9 @@ function metricsView(m) {
   try {
     await loadMeta();
     if (S.meta.scan.running) pollScan();
-    render();
+    tabFromHash();
+    await render();
+    if (S.openJobId) openDetail(S.openJobId);
   } catch (e) {
     $('#app').replaceChildren(h('div', { class: 'error-box' }, `Could not reach the local server: ${e.message}`));
   }

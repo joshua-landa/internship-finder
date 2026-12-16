@@ -1,0 +1,193 @@
+{
+ "jobs": [
+  {
+   "id": "0c88b508-432d-442d-aa5f-486e08aaf5a7",
+   "title": "Software Engineering Intern, Platform (Summer 2027)",
+   "department": "Internships",
+   "team": "Internships",
+   "employmentType": "Intern",
+   "location": "Los Angeles",
+   "shouldDisplayCompensationOnJobPostings": true,
+   "secondaryLocations": [],
+   "publishedAt": "2026-11-23T05:47:51.426+00:00",
+   "isListed": true,
+   "isRemote": false,
+   "workplaceType": "OnSite",
+   "address": {
+    "postalAddress": {
+     "addressRegion": "CA",
+     "addressCountry": "United States",
+     "addressLocality": "Los Angeles"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/first-resonance/0c88b508-432d-442d-aa5f-486e08aaf5a7",
+   "applyUrl": "https://jobs.ashbyhq.com/first-resonance/0c88b508-432d-442d-aa5f-486e08aaf5a7/application",
+   "descriptionHtml": "<p style=\"min-height:1.5em\"><strong><u>Location</u></strong><u>: you must be Los Angeles based to be considered for this role.</u></p><p style=\"min-height:1.5em\"><strong>Export control requirement:</strong> This position requires access to technical data subject to the International Traffic in Arms Regulations (ITAR). To comply with ITAR, applicants must be U.S. persons: U.S. citizens, U.S. lawful permanent residents (green card holders), or individuals granted asylum or refugee status in the United States.</p><p style=\"min-height:1.5em\"></p><p style=\"min-height:1.5em\">We're looking for a Software Engineering Intern to join our Platform team for summer 2027 and help build the ION Factory OS: the platform next-generation hardware builders use to run their factory floors. Our customers build satellites, rockets, aircraft and reactors, and the software you work on helps them do it.</p><p style=\"min-height:1.5em\">You'll spend 10–12 weeks in person at our Los Angeles HQ in El Segundo, working directly with our Principal Platform Engineer and the Platform team. This is a real engineering seat: you'll own one scoped project from plan to demo and ship it to production.</p><p style=\"min-height:1.5em\"></p><h2>WHY THIS INTERNSHIP?</h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\"><strong>Real work, not a side project.</strong> Your project comes off the Platform roadmap, is sized to finish in one summer, and ends with a demo to the whole company.</p></li><li><p style=\"min-height:1.5em\"><strong>A small team, close to the work.</strong> You'll work next to senior engineers every day, get code reviews from them, and see how a production SaaS platform is designed and run.</p></li><li><p style=\"min-height:1.5em\"><strong>Hard tech.</strong> You'll learn how modern manufacturing works, and how software changes it, from the people building rockets and satellites.</p></li><li><p style=\"min-height:1.5em\"><strong>AI-native engineering.</strong> Our engineers use Claude and other coding assistants every day. You will too.</p></li></ul><p style=\"min-height:1.5em\"></p><h2>WHAT YOU MIGHT WORK ON</h2><p style=\"min-height:1.5em\">Final projects are set with your host manager before you start. Examples:</p><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">A connector or integration that brings customer data into ION</p></li><li><p style=\"min-height:1.5em\">An internal tool or dashboard that helps our team run the platform</p></li><li><p style=\"min-height:1.5em\">A prototype feature for ION Intelligence, our AI layer for the factory floor</p></li><li><p style=\"min-height:1.5em\">Performance, reliability or observability improvements to a production service</p></li></ul><p style=\"min-height:1.5em\"></p><h2>OUR STACK</h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\"><strong>Application:</strong> Python backend (SQLAlchemy, asynchronous background jobs), GraphQL API, and a Next.js / React / TypeScript frontend</p></li><li><p style=\"min-height:",
+   "descriptionPlain": "Location: you must be Los Angeles based to be considered for this role.\n\nExport control requirement: This position requires access to technical data subject to the International Traffic in Arms Regulations (ITAR). To comply with ITAR, applicants must be U.S. persons: U.S. citizens, U.S. lawful permanent residents (green card holders), or individuals granted asylum or refugee status in the United States.\n\n\n\nWe're looking for a Software Engineering Intern to join our Platform team for summer 2027 and help build the ION Factory OS: the platform next-generation hardware builders use to run their factory floors. Our customers build satellites, rockets, aircraft and reactors, and the software you work on helps them do it.\n\nYou'll spend 10–12 weeks in person at our Los Angeles HQ in El Segundo, working directly with our Principal Platform Engineer and the Platform team. This is a real engineering seat: you'll own one scoped project from plan to demo and ship it to production.\n\n\n\n\nWHY THIS INTERNSHIP?\n\n - Real work, not a side project. Your project comes off the Platform roadmap, is sized to finish in one summer, and ends with a demo to the whole company.\n\n - A small team, close to the work. You'll work next to senior engineers every day, get code reviews from them, and see how a production SaaS platform is designed and run.\n\n - Hard tech. You'll learn how modern manufacturing works, and how software changes it, from the people building rockets and satellites.\n\n - AI-native engineering. Our engineers use Claude and other coding assistants every day. You will too.\n\n\n\n\nWHAT YOU MIGHT WORK ON\n\nFinal projects are set with your host manager before you start. Examples:\n\n - A connector or integration that brings customer data into ION\n\n - An internal tool or dashboard that helps our team run the platform\n\n - A prototype feature for ION Intelligence, our AI layer for the factory floor\n\n - Performance, reliability or observability improvements to a production service\n\n\n\n\nOUR STACK\n\n - Application: Python backend (SQLAlchemy, asynchronous background jobs), GraphQL API, and a Next.js / React / TypeScript frontend\n\n - Data: PostgreSQL; Airflow-orchestrated data pipelines\n\n - Infrastructure: AWS, Kubernetes, infrastructure as code\n\n - Delivery: CI/CD with automated testing (Pytest, Jest)\n\nYou don't need to know all of this on day one. You'll learn it here.\n\n\n\n\nRESPONSIBILITIES\n\n - Own one project end to end: write the plan, build it, test it, ship it and demo it\n\n - Write clean, tested code in Python and/or TypeScript and take part in code review\n\n - Work with Platform engineers on design decisions and trade-offs\n\n - Write clear documentation so the team can keep running what you built after you leave\n\n - Share progress in weekly 1:1s with your host manager and a midpoint review\n\n\n\n\nQUALIFICATIONS\n\n - Currently pursuing a bachelor's or master's degree in Computer Science, Computer Engineering or a related field, and returning to school after summer 2027\n\n - Able to w",
+   "compensation": {
+    "compensationTierSummary": "$30 – $35 per hour",
+    "scrapeableCompensationSalarySummary": null,
+    "compensationTiers": [
+     {
+      "id": "071367a7-28af-4d93-9c2e-c87c6c60db37",
+      "tierSummary": "$30 – $35 per hour",
+      "title": null,
+      "additionalInformation": null,
+      "components": [
+       {
+        "id": "6b5c634b-d0ad-4a5d-978b-dc87685d8500",
+        "summary": "$30 – $35 per hour",
+        "compensationType": "Salary",
+        "interval": "1 HOUR",
+        "currencyCode": "USD",
+        "minValue": 30,
+        "maxValue": 35
+       }
+      ]
+     }
+    ],
+    "summaryComponents": [
+     {
+      "compensationType": "Salary",
+      "interval": "1 HOUR",
+      "currencyCode": "USD",
+      "minValue": 30,
+      "maxValue": 35
+     }
+    ]
+   }
+  },
+  {
+   "id": "465193ff-26d7-41d1-8202-2b4ecb22ad0a",
+   "title": "Forward Deployed Engineering Intern (Summer 2027)",
+   "department": "Internships",
+   "team": "Internships",
+   "employmentType": "Intern",
+   "location": "Los Angeles",
+   "shouldDisplayCompensationOnJobPostings": true,
+   "secondaryLocations": [],
+   "publishedAt": "2026-11-23T05:48:37.457+00:00",
+   "isListed": true,
+   "isRemote": false,
+   "workplaceType": "OnSite",
+   "address": {
+    "postalAddress": {
+     "addressRegion": "CA",
+     "addressCountry": "United States",
+     "addressLocality": "Los Angeles"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/first-resonance/465193ff-26d7-41d1-8202-2b4ecb22ad0a",
+   "applyUrl": "https://jobs.ashbyhq.com/first-resonance/465193ff-26d7-41d1-8202-2b4ecb22ad0a/application",
+   "descriptionHtml": "<p style=\"min-height:1.5em\"><strong><u>Location</u></strong><u>: you must be Los Angeles based to be considered for this role.</u></p><p style=\"min-height:1.5em\"><strong>Export control requirement:</strong> This position requires access to technical data subject to the International Traffic in Arms Regulations (ITAR). To comply with ITAR, applicants must be U.S. persons: U.S. citizens, U.S. lawful permanent residents (green card holders), or individuals granted asylum or refugee status in the United States.</p><p style=\"min-height:1.5em\"></p><p style=\"min-height:1.5em\">We're looking for a Forward Deployed Engineering (FDE) Intern for summer 2027. FDEs are the engineers who take the ION Factory OS into our customers' factories: they configure it, connect it to the customer's other systems, move their data in, and make sure it actually works on the floor. Our customers build satellites, rockets, aircraft and reactors.</p><p style=\"min-height:1.5em\">You'll spend 10–12 weeks in person at our Los Angeles HQ in El Segundo, working with our FDE team and, where possible, at Los Angeles-area customer sites. You'll own one real customer deliverable from start to finish.</p><p style=\"min-height:1.5em\"></p><h2>WHY THIS INTERNSHIP?</h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\"><strong>See software meet the factory floor.</strong> Few internships let you work on production software and walk the floor where rockets and satellites are built.</p></li><li><p style=\"min-height:1.5em\"><strong>Real customer work.</strong> Your project is a deliverable a real customer is waiting for, sized to finish in one summer and demoed to the whole company at the end.</p></li><li><p style=\"min-height:1.5em\"><strong>Engineering plus people skills.</strong> You'll learn to scope a problem with a customer, build the solution and explain it, which is a rare combination early in a career.</p></li><li><p style=\"min-height:1.5em\"><strong>AI-native engineering.</strong> Our engineers use Claude and other coding assistants every day. You will too.</p></li></ul><p style=\"min-height:1.5em\"></p><h2>WHAT YOU MIGHT WORK ON</h2><p style=\"min-height:1.5em\">Final projects are set with your host manager before you start. Examples:</p><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Configuring ION for a customer's production workflow</p></li><li><p style=\"min-height:1.5em\">Building an integration between ION and a customer's ERP, PLM or other system</p></li><li><p style=\"min-height:1.5em\">Writing scripts to migrate and clean a customer's manufacturing data</p></li><li><p style=\"min-height:1.5em\">Shadowing FDEs on customer site visits and turning what you see into product feedback</p></li></ul><p style=\"min-height:1.5em\"></p><h2>RESPONSIBILITIES</h2><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Own one customer deliverable end to end: understand the need, build it, test it and hand it over</p></li><li><p style=\"min-height:1.5em\">Write scripts and integr",
+   "descriptionPlain": "Location: you must be Los Angeles based to be considered for this role.\n\nExport control requirement: This position requires access to technical data subject to the International Traffic in Arms Regulations (ITAR). To comply with ITAR, applicants must be U.S. persons: U.S. citizens, U.S. lawful permanent residents (green card holders), or individuals granted asylum or refugee status in the United States.\n\n\n\nWe're looking for a Forward Deployed Engineering (FDE) Intern for summer 2027. FDEs are the engineers who take the ION Factory OS into our customers' factories: they configure it, connect it to the customer's other systems, move their data in, and make sure it actually works on the floor. Our customers build satellites, rockets, aircraft and reactors.\n\nYou'll spend 10–12 weeks in person at our Los Angeles HQ in El Segundo, working with our FDE team and, where possible, at Los Angeles-area customer sites. You'll own one real customer deliverable from start to finish.\n\n\n\n\nWHY THIS INTERNSHIP?\n\n - See software meet the factory floor. Few internships let you work on production software and walk the floor where rockets and satellites are built.\n\n - Real customer work. Your project is a deliverable a real customer is waiting for, sized to finish in one summer and demoed to the whole company at the end.\n\n - Engineering plus people skills. You'll learn to scope a problem with a customer, build the solution and explain it, which is a rare combination early in a career.\n\n - AI-native engineering. Our engineers use Claude and other coding assistants every day. You will too.\n\n\n\n\nWHAT YOU MIGHT WORK ON\n\nFinal projects are set with your host manager before you start. Examples:\n\n - Configuring ION for a customer's production workflow\n\n - Building an integration between ION and a customer's ERP, PLM or other system\n\n - Writing scripts to migrate and clean a customer's manufacturing data\n\n - Shadowing FDEs on customer site visits and turning what you see into product feedback\n\n\n\n\nRESPONSIBILITIES\n\n - Own one customer deliverable end to end: understand the need, build it, test it and hand it over\n\n - Write scripts and integrations, mostly in Python, using ION's APIs\n\n - Work with FDEs, Product and Platform engineers to solve customer problems\n\n - Take part in customer calls and, where possible, on-site visits\n\n - Document what you built so the customer and our team can keep using it\n\n - Share progress in weekly 1:1s with your host manager and a midpoint review\n\n\n\n\nQUALIFICATIONS\n\n - Currently pursuing a bachelor's or master's degree in Computer Science, Industrial Engineering, Mechanical Engineering or a related field, and returning to school after summer 2027\n\n - Able to work full time (40 hours/week) in person in El Segundo, CA for 10–12 weeks in summer 2027, with occasional local travel to customer sites\n\n - Programming experience in Python or a similar language, shown through coursework, projects or a previous internship\n\n - Comfortable talking with customer",
+   "compensation": {
+    "compensationTierSummary": "$30 – $35",
+    "scrapeableCompensationSalarySummary": "$30 - $35",
+    "compensationTiers": [
+     {
+      "id": "ec668754-0a67-436b-8bea-3a1364383448",
+      "tierSummary": "$30 – $35",
+      "title": null,
+      "additionalInformation": null,
+      "components": [
+       {
+        "id": "7079a63d-7045-49ad-a741-b1d4894d779c",
+        "summary": "$30 – $35",
+        "compensationType": "Salary",
+        "interval": "1 YEAR",
+        "currencyCode": "USD",
+        "minValue": 30,
+        "maxValue": 35
+       }
+      ]
+     }
+    ],
+    "summaryComponents": [
+     {
+      "compensationType": "Salary",
+      "interval": "1 YEAR",
+      "currencyCode": "USD",
+      "minValue": 30,
+      "maxValue": 35
+     }
+    ]
+   }
+  },
+  {
+   "id": "fdb3fcb7-2575-4fb2-b5d8-945a7aeab427",
+   "title": "Forward Deployed Software Engineer (San Francisco)",
+   "department": "Engineering",
+   "team": "Engineering",
+   "employmentType": "FullTime",
+   "location": "San Francisco",
+   "shouldDisplayCompensationOnJobPostings": true,
+   "secondaryLocations": [],
+   "publishedAt": "2026-11-16T23:55:41.796+00:00",
+   "isListed": true,
+   "isRemote": false,
+   "workplaceType": "OnSite",
+   "address": {
+    "postalAddress": {
+     "addressRegion": "CA",
+     "addressCountry": "United States",
+     "addressLocality": "San Francisco"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/first-resonance/fdb3fcb7-2575-4fb2-b5d8-945a7aeab427",
+   "applyUrl": "https://jobs.ashbyhq.com/first-resonance/fdb3fcb7-2575-4fb2-b5d8-945a7aeab427/application",
+   "descriptionHtml": "<p style=\"min-height:1.5em\"><strong><u>Location</u>: San Francisco Bay Area, CA</strong></p><p style=\"min-height:1.5em\"></p><p style=\"min-height:1.5em\"><strong>Overview</strong></p><p style=\"min-height:1.5em\">The Forward Deployed Software Engineer (FDSE) will be the ultimate problem solver, an elite member of First Resonance's \"Delta\" FDSE, being deployed to our customers' sites to overcome their most demanding challenges. In this role, you will be working hand-in-hand with customers by getting deeply involved in their operations, understanding their unique problems, and developing tailor-made solutions that integrate seamlessly with ION.</p><p style=\"min-height:1.5em\">Fired up to support eVTOLs, rockets, robots, and autonomous vehicles makers? As an FDSE, you will directly impact our customers’ ability to achieve these goals by interpreting their needs, developing software solutions from concept to delivery, and ensuring a high level of customer satisfaction. Your days could range from working with a customer's engineers to design a new feature that automates a laborious process to being the point person in debugging an issue blocking their production team.</p><p style=\"min-height:1.5em\"></p><p style=\"min-height:1.5em\"><strong>Responsibilities &amp; Duties</strong></p><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Serve as a deployed technical expert, providing hands-on assistance with the implementation, usage, and further development of ION.</p></li><li><p style=\"min-height:1.5em\">Collaborate with customers to understand their most pressing problems to develop coherent strategies &amp; intelligent solutions (build custom web apps, wrangle large-scale data, etc)</p></li><li><p style=\"min-height:1.5em\">Have total ownership in developing and managing the delivery of solutions, while maintaining high levels of customer satisfaction.</p></li><li><p style=\"min-height:1.5em\">Write clean, scalable, and easily maintainable code across the stack</p></li><li><p style=\"min-height:1.5em\">Work in small teams, taking ownership of end-to-end execution of high-stakes projects</p></li><li><p style=\"min-height:1.5em\">Collaborate with the First Resonance team to continuously improve the product based on customer feedback and requirements.</p></li></ul><p style=\"min-height:1.5em\"></p><p style=\"min-height:1.5em\"><strong>Minimum Qualifications &amp; Skills</strong></p><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Strong engineering background in fields like Computer Science, Mathematics, Software Engineering, Physics, or Data Science</p></li><li><p style=\"min-height:1.5em\">Excellent communication and interpersonal skills, with a strong ability to build relationships with different stakeholders (customers, their leadership and First Resonance teams)</p></li><li><p style=\"min-height:1.5em\">Experience shipping production quality code</p></li><li><p style=\"min-height:1.5em\">Ability to collaborate effectively with both technical and non-techn",
+   "descriptionPlain": "Location: San Francisco Bay Area, CA\n\n\n\nOverview\n\nThe Forward Deployed Software Engineer (FDSE) will be the ultimate problem solver, an elite member of First Resonance's \"Delta\" FDSE, being deployed to our customers' sites to overcome their most demanding challenges. In this role, you will be working hand-in-hand with customers by getting deeply involved in their operations, understanding their unique problems, and developing tailor-made solutions that integrate seamlessly with ION.\n\nFired up to support eVTOLs, rockets, robots, and autonomous vehicles makers? As an FDSE, you will directly impact our customers’ ability to achieve these goals by interpreting their needs, developing software solutions from concept to delivery, and ensuring a high level of customer satisfaction. Your days could range from working with a customer's engineers to design a new feature that automates a laborious process to being the point person in debugging an issue blocking their production team.\n\n\n\nResponsibilities & Duties\n\n - Serve as a deployed technical expert, providing hands-on assistance with the implementation, usage, and further development of ION.\n\n - Collaborate with customers to understand their most pressing problems to develop coherent strategies & intelligent solutions (build custom web apps, wrangle large-scale data, etc)\n\n - Have total ownership in developing and managing the delivery of solutions, while maintaining high levels of customer satisfaction.\n\n - Write clean, scalable, and easily maintainable code across the stack\n\n - Work in small teams, taking ownership of end-to-end execution of high-stakes projects\n\n - Collaborate with the First Resonance team to continuously improve the product based on customer feedback and requirements.\n\n\n\nMinimum Qualifications & Skills\n\n - Strong engineering background in fields like Computer Science, Mathematics, Software Engineering, Physics, or Data Science\n\n - Excellent communication and interpersonal skills, with a strong ability to build relationships with different stakeholders (customers, their leadership and First Resonance teams)\n\n - Experience shipping production quality code\n\n - Ability to collaborate effectively with both technical and non-technical individuals in dynamic environments\n\n - Willingness to travel up to 40% to customer sites, as needed.\n\n\n\nDesired Qualifications\n\n - Experience in manufacturing, as Product Manager, or Lead Engineer\n\n - Experience with Python and/or React (Typescript)\n\n - Experience or curiosity in working with large-scale data to solve customer-facing problems\n\n - Comfortable working in a fast-paced, startup-like atmosphere with an entrepreneurial spirit\n\n\n\nBenefits & Perks\n\n - Health Insurance; medical, vision, dental, & life insurance.\n\n - Paid Parental Leave.\n\n - Employee Stock Option Plan.\n\n - Team outings, group lunches, open office, happy hours.\n\n - Paid holidays, sick days.\n\n - Flexible Friday and PTO.\n\n - 401K.\n\n\n\nFirst Resonance is an equal opportunity employer dedi",
+   "compensation": {
+    "compensationTierSummary": "$145K – $175K • Offers Equity",
+    "scrapeableCompensationSalarySummary": "$145K - $175K",
+    "compensationTiers": [
+     {
+      "id": "aa6d80ff-f3a6-4b7e-b644-dcbe1fa243d6",
+      "tierSummary": "$145K – $175K • Offers Equity",
+      "title": null,
+      "additionalInformation": null,
+      "components": [
+       {
+        "id": "37c436bc-5d0b-492f-bb71-85f31a2fbc09",
+        "summary": "$145K – $175K",
+        "compensationType": "Salary",
+        "interval": "1 YEAR",
+        "currencyCode": "USD",
+        "minValue": 145000,
+        "maxValue": 175000
+       },
+       {
+        "id": "d619ae48-4173-4cf3-90ee-1979386f3946",
+        "summary": "Offers Equity",
+        "compensationType": "EquityPercentage",
+        "interval": "NONE",
+        "currencyCode": null,
+        "minValue": null,
+        "maxValue": null
+       }
+      ]
+     }
+    ],
+    "summaryComponents": [
+     {
+      "compensationType": "Salary",
+      "interval": "1 YEAR",
+      "currencyCode": "USD",
+      "minValue": 145000,
+      "maxValue": 175000
+     },
+     {
+      "compensationType": "EquityPercentage",
+      "interval": "NONE",
+      "currencyCode": null,
+      "minValue": null,
+      "maxValue": null
+     }
+    ]
+   }
+  }
+ ],
+ "apiVersion": "1",
+ "recordedAt": "2026-12-16T22:44:00.186Z"
+}

@@ -8,11 +8,12 @@ import * as lever from './lever.js';
 import { fromAshby } from './ashby.js';
 import { extractJobPostings } from './careerpage.js';
 import { isAllowed } from './robots.js';
+import { assertPublicUrl } from '../netguard.js';
 
 export const type = 'manual';
 
 export async function resolveUrl(urlStr, companyHint = '') {
-  const url = new URL(urlStr);
+  const url = await assertPublicUrl(urlStr);
   const parts = url.pathname.split('/').filter(Boolean);
   const host = url.host.toLowerCase();
 
@@ -31,7 +32,7 @@ export async function resolveUrl(urlStr, companyHint = '') {
     throw new Error('Posting not found on that Ashby board (it may be closed)');
   }
   if (!(await isAllowed(urlStr))) throw new Error('This site’s robots.txt disallows automated access. Enter the posting details manually.');
-  const html = await httpGet(urlStr, { as: 'text' });
+  const html = await httpGet(urlStr, { as: 'text', guard: true });
   const found = extractJobPostings(html, urlStr, { company: companyHint });
   if (found.length) return { ...found[0], postingUrl: urlStr, applyUrl: found[0].applyUrl || urlStr };
   throw new Error('No structured job data found on that page. Enter the posting details manually.');

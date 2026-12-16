@@ -199,3 +199,6 @@ pre.eval-desc { max-height: 620px; overflow: auto; }
 table.confusion td.hit { background: var(--good-bg); font-weight: 600; }
 table.confusion td.miss { background: var(--bad-bg); }
 @media (max-width: 900px) { .eval-sets { grid-template-columns: 1fr; } }
+
+/* The hidden attribute always wins over component display rules. */
+[hidden] { display: none !important; }

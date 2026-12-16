@@ -12,7 +12,7 @@ export async function fetchJobs(source, { intervalMs = 1500 } = {}) {
   const out = [];
   for (const u of urls) {
     if (!(await isAllowed(u))) throw new Error(`robots.txt disallows ${u}; add postings manually instead`);
-    const html = await httpGet(u, { as: 'text' });
+    const html = await httpGet(u, { as: 'text', guard: true });
     out.push(...extractJobPostings(html, u, source));
     await sleep(intervalMs);
   }

@@ -2,6 +2,9 @@
 // Everything runs locally; nothing is sent anywhere.
 import zlib from 'node:zlib';
 
+// Decompressed size cap per stream/entry: a résumé never needs more, and it stops zip bombs.
+const MAX_INFLATE = 20 * 1024 * 1024;
+
 export function extractText(buf, filename) {
   const ext = (filename.split('.').pop() || '').toLowerCase();
   try {
@@ -36,7 +39,7 @@ export function unzipEntries(buf) {
     entries[name] = () => {
       const lnl = buf.readUInt16LE(local + 26), lxl = buf.readUInt16LE(local + 28);
       const data = buf.subarray(local + 30 + lnl + lxl, local + 30 + lnl + lxl + csize);
-      return method === 8 ? zlib.inflateRawSync(data) : data;
+      return method === 8 ? zlib.inflateRawSync(data, { maxOutputLength: MAX_INFLATE }) : data;
     };
     p += 46 + nlen + xlen + clen;
   }
@@ -73,8 +76,8 @@ export function wordXmlText(xml) {
 // their ToUnicode CMaps, then decode text-showing operators. Handles most résumés exported
 // from Word, Google Docs and LaTeX. Scanned (image-only) PDFs have no text to read.
 function inflate(data) {
-  try { return zlib.inflateSync(data); } catch { /* fall through */ }
-  try { return zlib.inflateSync(data, { finishFlush: zlib.constants.Z_SYNC_FLUSH }); } catch { return null; }
+  try { return zlib.inflateSync(data, { maxOutputLength: MAX_INFLATE }); } catch (e) { if (e.code === 'ERR_BUFFER_TOO_LARGE') throw new Error('compressed stream too large'); }
+  try { return zlib.inflateSync(data, { finishFlush: zlib.constants.Z_SYNC_FLUSH, maxOutputLength: MAX_INFLATE }); } catch (e) { if (e.code === 'ERR_BUFFER_TOO_LARGE') throw new Error('compressed stream too large'); return null; }
 }
 
 function parsePdfObjects(buf) {

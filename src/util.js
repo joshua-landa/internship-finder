@@ -1,5 +1,6 @@
 // Small shared helpers: HTML to text, normalization, polite HTTP.
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { assertPublicUrl, BlockedUrlError } from './netguard.js';
 import { USER_AGENT } from './config.js';
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', hellip: '…', bull: '•', middot: '·' };
@@ -93,25 +94,39 @@ async function hostGate(host, fn) {
 
 const retryable = (e) => !e.status || e.status === 429 || e.status >= 500;
 
-export async function httpGet(url, { headers = {}, timeoutMs = 30000, as = 'json', maxAttempts = httpPolicy.maxAttempts } = {}) {
+// guard: true for URLs that come from the user or from a fetched page (see netguard.js): only public
+// http(s) targets, redirects followed by hand (at most 5) and re-checked at each hop, body capped.
+export async function httpGet(url, { headers = {}, timeoutMs = 30000, as = 'json', maxAttempts = httpPolicy.maxAttempts, guard = false, maxBytes = guard ? 5_000_000 : Infinity } = {}) {
+  if (guard) await assertPublicUrl(url);
   const host = new URL(url).host;
   const stats = requestContext.getStore();
   for (let attempt = 1; ; attempt++) {
     const t0 = performance.now();
     try {
       const out = await hostGate(host, async () => {
-        const res = await fetch(url, {
-          headers: { 'User-Agent': USER_AGENT, Accept: as === 'json' ? 'application/json' : 'text/html,*/*', ...headers },
-          signal: AbortSignal.timeout(timeoutMs),
-          redirect: 'follow',
-        });
+        let res;
+        let target = url;
+        for (let hop = 0; ; hop++) {
+          res = await fetch(target, {
+            headers: { 'User-Agent': USER_AGENT, Accept: as === 'json' ? 'application/json' : 'text/html,*/*', ...headers },
+            signal: AbortSignal.timeout(timeoutMs),
+            redirect: guard ? 'manual' : 'follow',
+          });
+          if (!guard || res.status < 300 || res.status > 399 || !res.headers.get('location')) break;
+          if (hop >= 5) throw new BlockedUrlError('Too many redirects');
+          target = new URL(res.headers.get('location'), target).href;
+          await assertPublicUrl(target);
+        }
         if (!res.ok) {
           const err = new Error(`HTTP ${res.status} from ${host}`);
           err.status = res.status;
           err.retryAfter = res.headers.get('retry-after');
           throw err;
         }
+        const len = Number(res.headers.get('content-length'));
+        if (len > maxBytes) throw new BlockedUrlError('Response too large');
         const body = await res.text();
+        if (body.length > maxBytes) throw new BlockedUrlError('Response too large');
         if (stats) { stats.bytes += body.length; stats.status = res.status; }
         return as === 'json' ? JSON.parse(body) : body;
       });

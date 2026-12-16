@@ -8,7 +8,7 @@
 // Looking at individual eval errors is recorded, so a report can say whether the held-out set
 // was inspected (after which its numbers may be optimistic).
 import { getDb, now, parseJson } from './db.js';
-import { getTaxonomy } from './config.js';
+import { getTaxonomy, DEMO } from './config.js';
 import { analyzeRow, context, ANALYSIS_VERSION } from './analyze.js';
 import { LABELS as ELIG_LABELS } from './match/eligibility.js';
 import { DIFFICULTY } from './match/difficulty.js';
@@ -193,7 +193,7 @@ export function metrics(setName) {
 
 // Per-item disagreements. For the held-out eval set this is recorded as an inspection.
 export function errors(setName) {
-  if (setName === 'eval' && !getMeta('eval_inspected_at')) setMeta('eval_inspected_at', now());
+  if (setName === 'eval' && !getMeta('eval_inspected_at') && !DEMO) setMeta('eval_inspected_at', now());
   const { items } = labeledPairs(setName);
   return items.map(({ s, a, truth }) => ({
     position: s.position, title: s.title, company: s.company, notes: s.l_notes,

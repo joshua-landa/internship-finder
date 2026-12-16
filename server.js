@@ -22,10 +22,10 @@ class HttpError extends Error { constructor(status, msg) { super(msg); this.stat
 const demoBlocked = (what) => { if (DEMO) throw new HttpError(403, `${what} is disabled in demo mode.`); };
 
 const routes = [];
-const route = (method, pattern, handler) => {
+const route = (method, pattern, handler, opts = {}) => {
   const keys = [];
   const rx = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
-  routes.push({ method, rx, keys, handler });
+  routes.push({ method, rx, keys, handler, maxBody: opts.maxBody });
 };
 
 // ---- State & config -----------------------------------------------------------
@@ -189,7 +189,7 @@ route('POST', '/api/resumes', ({ raw, req }) => {
   const tags = decodeURIComponent(req.headers['x-tags'] || '').split(',').filter(Boolean);
   try { return addResume({ buffer: raw, filename, name: decodeURIComponent(req.headers['x-name'] || ''), tags }); }
   catch (e) { throw new HttpError(400, e.message); }
-});
+}, { maxBody: MAX_RESUME_BYTES + 64 * 1024 });
 route('GET', '/api/resumes/:id/review', ({ params }) => {
   const r = resumeReview(Number(params.id), getProfile());
   if (!r) throw new HttpError(404, 'Resume not found');
@@ -229,21 +229,24 @@ route('GET', '/api/export/tracker.csv', ({ res }) => sendFile(res, 'text/csv; ch
 route('GET', '/api/export/backup.zip', ({ res }) => sendFile(res, 'application/zip', `internship-finder-backup-${stampName()}.zip`, backupZip()));
 
 // ---- HTTP plumbing ----------------------------------------------------------------------------
+const MAX_JSON_BYTES = 1_000_000; // résumé upload declares its own, larger limit
 const ALLOWED_HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`, `[::1]:${PORT}`]);
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   try {
     // DNS-rebinding guard: only answer requests addressed to this machine.
-    if (!ALLOWED_HOSTS.has(String(req.headers.host || '').toLowerCase()) && !process.env.ALLOW_ANY_HOST) throw new HttpError(403, 'Forbidden host');
+    if (!ALLOWED_HOSTS.has(String(req.headers.host || '').toLowerCase())) throw new HttpError(403, 'Forbidden host');
     if (url.pathname.startsWith('/api/')) {
       // CSRF guard: state-changing requests must carry a custom header (blocked cross-site without CORS).
       if (req.method !== 'GET' && req.headers['x-finder'] !== '1') throw new HttpError(403, 'Missing X-Finder header');
+      // Demo mode is read-only: nothing a visitor does can change the stored data.
+      if (DEMO && req.method !== 'GET') throw new HttpError(403, 'Demo mode is read-only.');
       const r = routes.find((x) => x.method === req.method && x.rx.test(url.pathname));
       if (!r) throw new HttpError(404, 'Not found');
       const m = url.pathname.match(r.rx);
       const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
-      const raw = req.method === 'GET' ? Buffer.alloc(0) : await readBody(req, MAX_RESUME_BYTES + 1024);
+      const raw = req.method === 'GET' ? Buffer.alloc(0) : await readBody(req, r.maxBody || MAX_JSON_BYTES);
       const isJson = String(req.headers['content-type'] || '').includes('application/json');
       let body = {};
       if (isJson && raw.length) { try { body = JSON.parse(raw.toString('utf8')); } catch { throw new HttpError(400, 'Invalid JSON'); } }
@@ -269,8 +272,9 @@ function readBody(req, limit) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
-    req.on('data', (c) => { size += c.length; if (size > limit) { reject(new HttpError(413, 'Upload too large')); req.destroy(); } else chunks.push(c); });
-    req.on('end', () => resolve(Buffer.concat(chunks)));
+    // Over the limit: stop keeping data, drain the rest (local client only) and answer 413 cleanly.
+    req.on('data', (c) => { size += c.length; if (size <= limit) chunks.push(c); else chunks.length = 0; });
+    req.on('end', () => (size > limit ? reject(new HttpError(413, 'Request body too large')) : resolve(Buffer.concat(chunks))));
     req.on('error', reject);
   });
 }
@@ -294,4 +298,6 @@ server.listen(PORT, HOST, () => {
   console.log(`Data folder: ${DATA_DIR}`);
   if (HOST !== '127.0.0.1' && HOST !== 'localhost' && HOST !== '::1') console.warn('WARNING: HOST is not loopback; the app may be reachable from your network.');
   startScheduler();
+  // Demo mode: the server loads the bundled fictional postings once; visitors cannot write anything.
+  if (DEMO && !getDb().prepare('SELECT COUNT(*) n FROM jobs').get().n) runScan({ trigger: 'demo-seed' }).then(() => console.log('Demo data loaded.')).catch((e) => console.error('Demo seed failed:', e.message));
 });

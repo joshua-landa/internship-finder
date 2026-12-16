@@ -9,8 +9,9 @@ export async function isAllowed(urlStr, agent = 'internship-finder') {
   if (!cache.has(key)) {
     let txt = '';
     try {
-      txt = await httpGet(`${url.origin}/robots.txt`, { as: 'text', timeoutMs: 10000 });
+      txt = await httpGet(`${url.origin}/robots.txt`, { as: 'text', timeoutMs: 10000, guard: true, maxBytes: 500_000 });
     } catch (e) {
+      if (e.blocked) throw e; // private or invalid address: never fetched at all
       // 4xx: no robots file, allowed. 5xx/network: be conservative.
       txt = e.status && e.status >= 400 && e.status < 500 ? '' : 'User-agent: *\nDisallow: /';
     }

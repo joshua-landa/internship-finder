@@ -1,0 +1,156 @@
+{
+ "recordedAt": "2026-12-16T22:44:00.186Z",
+ "jobs": [
+  {
+   "absolute_url": "https://boards.greenhouse.io/figma/jobs/6280374004?gh_jid=6280374004",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "internal_job_id": 5247362004,
+   "location": {
+    "name": "San Francisco, CA • New York, NY • United States"
+   },
+   "metadata": null,
+   "id": 6280374004,
+   "updated_at": "2026-12-08T20:37:20-05:00",
+   "requisition_id": "2761",
+   "title": "Account Executive, Emerging Enterprise",
+   "company_name": "Figma",
+   "first_published": "2026-12-08T11:01:19-05:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Figma is growing our team of passionate creatives and builders on a mission to make design accessible to all. Figma’s platform helps teams bring ideas to life—whether you&#39;re brainstorming, creating a prototype, translating designs into code, or iterating with AI. From idea to product, Figma empowers teams to streamline workflows, move faster, and work together in real time from anywhere in the world. If you&#39;re excited to shape the future of design and collaboration, join us!&lt;/p&gt;&lt;/div&gt;&lt;p&gt;We are looking for an Account Executive, Emerging Enterprise who will play a critical role in driving sales and maximizing revenue with our customers. You will be responsible for targeting, building and nurturing positive relationships with key decision-makers, understanding complex business needs, and delivering innovative solutions across our product suite. This is an opportunity to accelerate your career, learn from leading sellers in the industry and build an incredible network of cross functional partners at Figma.&lt;/p&gt;\n&lt;p&gt;This is a full time role that can be held from one of our US hubs (in office 2 days/week) or remotely in the United States.&lt;/p&gt;\n&lt;h4&gt;&lt;strong&gt;What you&#39;ll do at Figma:&lt;/strong&gt;&lt;/h4&gt;\n&lt;ul&gt;\n&lt;li&gt;Maintaining and growing a targeted book of existing Emerging Enterprise (500-5000 FTEs) customers, utilizing discovery and value-selling to build and strengthen relationships with key decision-makers&lt;/li&gt;\n&lt;li&gt;Align with executives on critical business priorities and gain sponsorship for enterprise-wide deployments across Figma’s platform, identifying where Figma’s roadmap and innovations drive long-term value&lt;/li&gt;\n&lt;li&gt;Conduct thorough analysis to create account plans that outline company priorities and initiatives, multi-threading at a senior level to build on expansion opportunities&lt;/li&gt;\n&lt;li&gt;Collaborate with cross-functional partners to expertly position Figma, drive deals forward, and ensure customer success&lt;/li&gt;\n&lt;li&gt;Leverage opportunities to advance executive-level relationships through in-person meetings and networking opportunities&lt;/li&gt;\n&lt;/ul&gt;\n&lt;h4&gt;&lt;strong&gt;We&#39;d love to hear from you if you have:&lt;/strong&gt;&lt;/h4&gt;\n&lt;ul&gt;\n&lt;li&gt;Experience closing sales, over multiple years, for a software or SaaS business with a book of customers (&amp;lt;5000 FTEs), selling to executives&lt;/li&gt;\n&lt;li&gt;Consistent performance meeting pipeline generation targets for net new business&lt;/li&gt;\n&lt;li&gt;Demonstrated experience successfully managing complex sales cycles (3-9 months)&lt;/li&gt;\n&lt;li&gt;A sales methodology and process that creates value for customers&lt;/li&gt;\n&lt;/ul&gt;\n&lt;h4&gt;&lt;strong&gt;While it’s not required, it’s an added plus if you also have:&lt;/strong&gt;&lt;/h4&gt;\n&lt;ul&gt;\n&lt;li&gt;Experience selling soluti",
+   "departments": [
+    {
+     "id": 4016255004,
+     "name": "Sales",
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "offices": [
+    {
+     "id": 4024285004,
+     "name": "US",
+     "location": null,
+     "child_ids": [],
+     "parent_id": 4033142004
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": "http://app4.greenhouse.io/ai_opt_out_request/job_post/6280374004/ai_opt_out"
+  },
+  {
+   "absolute_url": "https://boards.greenhouse.io/figma/jobs/6233043004?gh_jid=6233043004",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "internal_job_id": 5231757004,
+   "location": {
+    "name": "San Francisco, CA • New York, NY • United States"
+   },
+   "metadata": null,
+   "id": 6233043004,
+   "updated_at": "2026-10-27T14:11:12-04:00",
+   "requisition_id": "2679",
+   "title": "AI Engineer, Internal Tools",
+   "company_name": "Figma",
+   "first_published": "2026-10-27T14:11:12-04:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Figma is growing our team of passionate creatives and builders on a mission to make design accessible to all. Figma’s platform helps teams bring ideas to life—whether you&#39;re brainstorming, creating a prototype, translating designs into code, or iterating with AI. From idea to product, Figma empowers teams to streamline workflows, move faster, and work together in real time from anywhere in the world. If you&#39;re excited to shape the future of design and collaboration, join us!&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;section page-centered&quot;&gt;\n&lt;p&gt;Figma employees are among the most AI-active in the industry, and our Internal AI team, part of FTS (our Business Technology org), helps turn that energy into meaningful impact by making it easier for every Figmate, from Sales and Support to Finance, People, and Legal, to safely adopt AI and use it to improve how they work.&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;We’re a small, high-leverage team organized around three pillars: Platform &amp;amp; Tooling, Infrastructure &amp;amp; Hosting, and Applied AI Builds, and this role is a key member of the Applied AI Builds pillar.&lt;/p&gt;\n&lt;p&gt;As an AI Engineer, Internal Tools, you’ll work directly with teams across Figma to identify high-value AI opportunities and take them to production, moving from understanding a business workflow, to rapidly prototyping an approach, to evaluating it and integrating it with the systems and data needed to make it useful in the real world.&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;This isn’t a role focused only on building AI demos: you’ll own solutions through production, help determine where AI adds value and where traditional rules-based software is the right choice, and shape how agents can safely take actions across enterprise systems. As common patterns emerge, you’ll partner with our Platform &amp;amp; Tooling and Infrastructure teams to build reusable capabilities that make future AI builds faster and safer.&lt;/p&gt;\n&lt;p&gt;This is a full time role that can be held from one of our US hubs or remotely in the United States.&amp;nbsp;&lt;/p&gt;\n&lt;h4&gt;&lt;strong&gt;What you’ll do at Figma:&lt;/strong&gt;&lt;/h4&gt;\n&lt;ul&gt;\n&lt;li&gt;Partner directly with teams across GTM, Finance, People, Legal, Support, and other business functions to understand workflows and identify high-value opportunities for AI&lt;/li&gt;\n&lt;li&gt;Design, build, and productionize AI agents, assistants, and workflow automations that solve real business problems using LLMs, tool calling, RAG, structured outputs, agent frameworks, MCP, APIs, and enterprise data&lt;/li&gt;\n&lt;li&gt;Integrate AI applications with enterprise systems and data sources across GTM, Finance, People, Support, and internal APIs&lt;/li&gt;\n&lt;li&gt;Build evaluations and feedback loops to measure accuracy, reliability, and business impact before and after AI solutions reach production&lt;/li&gt;\n&lt;li&gt;Design determ",
+   "departments": [
+    {
+     "id": 4016247004,
+     "name": "Business Operations",
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "offices": [
+    {
+     "id": 4031430004,
+     "name": "Canada",
+     "location": null,
+     "child_ids": [
+      4031432004,
+      4031431004
+     ],
+     "parent_id": 4033142004
+    },
+    {
+     "id": 4024285004,
+     "name": "US",
+     "location": null,
+     "child_ids": [],
+     "parent_id": 4033142004
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": "http://app4.greenhouse.io/ai_opt_out_request/job_post/6233043004/ai_opt_out"
+  },
+  {
+   "absolute_url": "https://boards.greenhouse.io/figma/jobs/6207801004?gh_jid=6207801004",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "internal_job_id": 5222678004,
+   "location": {
+    "name": "San Francisco, CA • New York, NY"
+   },
+   "metadata": null,
+   "id": 6207801004,
+   "updated_at": "2026-10-27T13:40:12-04:00",
+   "requisition_id": "2622",
+   "title": "PhD Intern, AI Applied Scientist (2027)",
+   "company_name": "Figma",
+   "first_published": "2026-10-05T13:58:07-04:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Figma is growing our team of passionate creatives and builders on a mission to make design accessible to all. Figma’s platform helps teams bring ideas to life—whether you&#39;re brainstorming, creating a prototype, translating designs into code, or iterating with AI. From idea to product, Figma empowers teams to streamline workflows, move faster, and work together in real time from anywhere in the world. If you&#39;re excited to shape the future of design and collaboration, join us!&lt;/p&gt;&lt;/div&gt;&lt;p&gt;The AI Research team at Figma is working on the cutting edge of AI and Design. We work on optimizing agentic systems for design quality and end user experience. We build robust evaluators for Design and post-train models. We are a very collaborative, close-knit and impact-focused team of researchers and research engineers working on some of the most challenging technical problems at the intersection of AI and creativity.&lt;/p&gt;\n&lt;p&gt;We are seeking PhD interns with expertise in machine learning and artificial intelligence to develop innovative AI solutions for design and creative products. Through both fundamental and applied research, your work will contribute to new AI-driven features in Figma products.&lt;/p&gt;\n&lt;p&gt;This internship can take place in Winter 2027 or Summer 2027 in San Francisco or New York.&amp;nbsp;&lt;/p&gt;\n&lt;h4&gt;&lt;strong&gt;What you’ll do at Figma:&lt;/strong&gt;&lt;/h4&gt;\n&lt;ul&gt;\n&lt;li&gt;Drive fundamental and applied research in Generative AI with Figma product use cases in mind&lt;/li&gt;\n&lt;li&gt;Formulate and implement new modeling approaches both to improve the effectiveness of Figma’s current AI models as well as enable the launch of entirely new AI-powered product features&lt;/li&gt;\n&lt;li&gt;Explore the boundaries of what is possible with the current technology set and experiment with novel ideas&lt;/li&gt;\n&lt;li&gt;Depending on your project, you may have the opportunity to publish your research in leading AI/ML conferences&lt;/li&gt;\n&lt;/ul&gt;\n&lt;h4&gt;&lt;strong&gt;We&#39;d love to hear from you if you have:&lt;/strong&gt;&lt;/h4&gt;\n&lt;ul&gt;\n&lt;li&gt;Are a 4th or 5th year senior Ph.D student in AI, Machine Learning, Computer Vision, Natural Language Processing, Human Computer Interaction or a related field&lt;/li&gt;\n&lt;li&gt;Proven expertise in AI through publications on recent advancements in AI, such as Large Language Models or Agentic systems&lt;/li&gt;\n&lt;li&gt;Track record in applying machine learning techniques to projects in academia or industry&lt;/li&gt;\n&lt;li&gt;Experience in Python and machine learning frameworks (such as PyTorch, TensorFlow)&lt;/li&gt;\n&lt;li&gt;Experience solving sophisticated problems and comparing alternative solutions, trade-offs, and diverse points of view to determine a path forward&lt;/li&gt;\n&lt;/ul&gt;\n&lt;h4&gt;&lt;strong&gt;While it’s not required, it’s an added plus if you also h",
+   "departments": [
+    {
+     "id": 4016256004,
+     "name": "Early Career",
+     "child_ids": [],
+     "parent_id": null
+    }
+   ],
+   "offices": [
+    {
+     "id": 4024285004,
+     "name": "US",
+     "location": null,
+     "child_ids": [],
+     "parent_id": 4033142004
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": "http://app4.greenhouse.io/ai_opt_out_request/job_post/6207801004/ai_opt_out"
+  }
+ ]
+}

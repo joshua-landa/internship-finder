@@ -1,0 +1,87 @@
+{
+ "recordedAt": "2026-12-16T22:44:00.186Z",
+ "source": "boards-api.greenhouse.io/v1/boards/figma/jobs",
+ "jobs": [
+  {
+   "absolute_url": "https://boards.greenhouse.io/figma/jobs/6233043004?gh_jid=6233043004",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "internal_job_id": 5231757004,
+   "location": {
+    "name": "San Francisco, CA • New York, NY • United States"
+   },
+   "metadata": null,
+   "id": 6233043004,
+   "updated_at": "2026-10-27T14:11:12-04:00",
+   "requisition_id": "2679",
+   "title": "AI Engineer, Internal Tools",
+   "company_name": "Figma",
+   "first_published": "2026-10-27T14:11:12-04:00",
+   "language": "en",
+   "application_deadline": null
+  },
+  {
+   "absolute_url": "https://boards.greenhouse.io/figma/jobs/6207801004?gh_jid=6207801004",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "internal_job_id": 5222678004,
+   "location": {
+    "name": "San Francisco, CA • New York, NY"
+   },
+   "metadata": null,
+   "id": 6207801004,
+   "updated_at": "2026-10-27T13:40:12-04:00",
+   "requisition_id": "2622",
+   "title": "PhD Intern, AI Applied Scientist (2027)",
+   "company_name": "Figma",
+   "first_published": "2026-10-05T13:58:07-04:00",
+   "language": "en",
+   "application_deadline": null
+  },
+  {
+   "absolute_url": "https://boards.greenhouse.io/figma/jobs/6280374004?gh_jid=6280374004",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "internal_job_id": 5247362004,
+   "location": {
+    "name": "San Francisco, CA • New York, NY • United States"
+   },
+   "metadata": null,
+   "id": 6280374004,
+   "updated_at": "2026-12-08T20:37:20-05:00",
+   "requisition_id": "2761",
+   "title": "Account Executive, Emerging Enterprise",
+   "company_name": "Figma",
+   "first_published": "2026-12-08T11:01:19-05:00",
+   "language": "en",
+   "application_deadline": null
+  }
+ ],
+ "meta": {
+  "total": 154
+ }
+}

@@ -1,0 +1,45 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (Node ${{ matrix.node }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ['22.13', '24']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Privacy check (no personal data tracked)
+        run: node scripts/check-privacy.js
+      - name: Syntax check
+        shell: bash
+        run: for f in server.js src/*.js src/*/*.js scripts/*.js public/*.js; do node --check "$f"; done
+      - name: Unit, contract, integration, regression and fuzz tests
+        run: npm test
+
+  benchmark:
+    name: Synthetic benchmark (smoke)
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Benchmark synthetic 1k and 10k postings (no real data in CI)
+        run: node scripts/benchmark.js --no-real --sizes=1000,10000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: benchmarks/results/

@@ -1,0 +1,58 @@
+{
+ "recordedAt": "2026-12-16T22:44:00.186Z",
+ "absolute_url": "https://boards.greenhouse.io/figma/jobs/6233043004?gh_jid=6233043004",
+ "data_compliance": [
+  {
+   "type": "gdpr",
+   "requires_consent": false,
+   "requires_processing_consent": false,
+   "requires_retention_consent": false,
+   "retention_period": null,
+   "demographic_data_consent_applies": false
+  }
+ ],
+ "internal_job_id": 5231757004,
+ "location": {
+  "name": "San Francisco, CA • New York, NY • United States"
+ },
+ "metadata": null,
+ "id": 6233043004,
+ "updated_at": "2026-10-27T14:11:12-04:00",
+ "requisition_id": "2679",
+ "title": "AI Engineer, Internal Tools",
+ "company_name": "Figma",
+ "first_published": "2026-10-27T14:11:12-04:00",
+ "language": "en",
+ "application_deadline": null,
+ "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;Figma is growing our team of passionate creatives and builders on a mission to make design accessible to all. Figma’s platform helps teams bring ideas to life—whether you&#39;re brainstorming, creating a prototype, translating designs into code, or iterating with AI. From idea to product, Figma empowers teams to streamline workflows, move faster, and work together in real time from anywhere in the world. If you&#39;re excited to shape the future of design and collaboration, join us!&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;section page-centered&quot;&gt;\n&lt;p&gt;Figma employees are among the most AI-active in the industry, and our Internal AI team, part of FTS (our Business Technology org), helps turn that energy into meaningful impact by making it easier for every Figmate, from Sales and Support to Finance, People, and Legal, to safely adopt AI and use it to improve how they work.&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;We’re a small, high-leverage team organized around three pillars: Platform &amp;amp; Tooling, Infrastructure &amp;amp; Hosting, and Applied AI Builds, and this role is a key member of the Applied AI Builds pillar.&lt;/p&gt;\n&lt;p&gt;As an AI Engineer, Internal Tools, you’ll work directly with teams across Figma to identify high-value AI opportunities and take them to production, moving from understanding a business workflow, to rapidly prototyping an approach, to evaluating it and integrating it with the systems and data needed to make it useful in the real world.&amp;nbsp;&lt;/p&gt;\n&lt;p&gt;This isn’t a role focused only on building AI demos: you’ll own solutions through production, help determine where AI adds value and where traditional rules-based software is the right choice, and shape how agents can safely take actions across enterprise systems. As common patterns emerge, you’ll partner with our Platform &amp;amp; Tooling and Infrastructure teams to build reusable capabilities that make future AI builds faster and safer.&lt;/p&gt;\n&lt;p&gt;This is a full time role that can be held from one of our US hubs or remotely in the United States.&amp;nbsp;&lt;/p&gt;\n&lt;h4&gt;&lt;strong&gt;What you’ll do at Figma:&lt;/strong&gt;&lt;/h4&gt;\n&lt;ul&gt;\n&lt;li&gt;Partner directly with teams across GTM, Finance, People, Legal, Support, and other business functions to understand workflows and identify high-value opportunities for AI&lt;/li&gt;\n&lt;li&gt;Design, build, and productionize AI agents, assistants, and workflow automations that solve real business problems using LLMs, tool calling, RAG, structured outputs, agent frameworks, MCP, APIs, and enterprise data&lt;/li&gt;\n&lt;li&gt;Integrate AI applications with enterprise systems and data sources across GTM, Finance, People, Support, and internal APIs&lt;/li&gt;\n&lt;li&gt;Build evaluations and feedback loops to measure accuracy, reliability, and business impact before and after AI solutions reach production&lt;/li&gt;\n&lt;li&gt;Design determ",
+ "departments": [
+  {
+   "id": 4016247004,
+   "name": "Business Operations",
+   "child_ids": [],
+   "parent_id": null
+  }
+ ],
+ "offices": [
+  {
+   "id": 4031430004,
+   "name": "Canada",
+   "location": null,
+   "child_ids": [
+    4031432004,
+    4031431004
+   ],
+   "parent_id": 4033142004
+  },
+  {
+   "id": 4024285004,
+   "name": "US",
+   "location": null,
+   "child_ids": [],
+   "parent_id": 4033142004
+  }
+ ],
+ "ai_disclaimer": null,
+ "include_ai_disclaimer": null,
+ "ai_opt_out_request_url": "http://app4.greenhouse.io/ai_opt_out_request/job_post/6233043004/ai_opt_out"
+}

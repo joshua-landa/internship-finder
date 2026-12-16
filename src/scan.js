@@ -3,7 +3,7 @@
 // mark postings that disappeared as closed (and reopened if they come back), and record per-source
 // measurements for every run.
 import { getDb, now, parseJson } from './db.js';
-import { getSourcesConfig, getTaxonomy, getProfile, bumpStamp } from './config.js';
+import { getSourcesConfig, getTaxonomy, getProfile, bumpStamp, DEMO } from './config.js';
 import { adapters } from './adapters/index.js';
 import { dedupeKey, canonicalUrl, contentHash, isInternshipLike } from './model.js';
 import { norm, requestContext, newRequestStats, httpPolicy } from './util.js';
@@ -269,6 +269,7 @@ export function nextScheduledAt() {
 }
 
 export function startScheduler() {
+  if (DEMO) return; // demo data never changes
   const tick = () => {
     if (running) return;
     const at = nextScheduledAt();
