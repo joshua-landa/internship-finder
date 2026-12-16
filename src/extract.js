@@ -46,12 +46,25 @@ export function unzipEntries(buf) {
 function docxText(buf) {
   const entries = unzipEntries(buf);
   if (!entries['word/document.xml']) throw new Error('word/document.xml missing');
-  const xml = entries['word/document.xml']().toString('utf8');
+  // Résumé templates often put the name and contact line in the page header.
+  const parts = Object.keys(entries).filter((n) => /^word\/header\d*\.xml$/.test(n)).sort().concat('word/document.xml');
+  return parts.map((n) => wordXmlText(entries[n]().toString('utf8'))).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+export function wordXmlText(xml) {
   return xml
-    .replace(/<w:tab\/>/g, '\t')
-    .replace(/<\/w:p>/g, '\n')
+    .replace(/<w:tc\b[\s\S]*?<\/w:tc>/g, (cell) => cell.replace(/<\/w:p>/g, ' ')) // a table cell reads as one line
+    .replace(/<w:(tab|ptab)\b[^>]*\/>/g, '\t')
+    .replace(/<w:(br|cr)\b[^>]*\/>/g, '\n')
+    .replace(/<w:noBreakHyphen\/>/g, '-')
+    .replace(/<\/w:tc>/g, '\t')
+    .replace(/<\/w:(p|tr)>/g, '\n')
+    .replace(/<w:instrText[\s\S]*?<\/w:instrText>/g, '')
     .replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, x) => String.fromCodePoint(parseInt(x, 16)))
+    .replace(/&#(\d+);/g, (_, x) => String.fromCodePoint(Number(x)))
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
+    .split('\n').map((l) => l.replace(/[ \t]+$/, '')).join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -149,16 +162,17 @@ function parseCMap(text) {
 
 function pdfText(buf) {
   const objs = parsePdfObjects(buf);
-  const cmapCache = new Map();
-  const fontCMap = (fontNum) => {
-    if (cmapCache.has(fontNum)) return cmapCache.get(fontNum);
+  const deref = (v) => { const m = String(v || '').trim().match(/^(\d+)\s+\d+\s+R$/); return m ? objs.get(Number(m[1]))?.dict || '' : v; };
+  const fontCache = new Map();
+  const fontInfo = (fontNum) => {
+    if (fontCache.has(fontNum)) return fontCache.get(fontNum);
     const f = objs.get(fontNum);
-    let cm = null;
+    let cmap = null;
     const tu = f && refOf(f.dict, 'ToUnicode');
-    if (tu && objs.get(tu)?.stream) cm = parseCMap(objs.get(tu).stream.toString('latin1'));
-    else if (f && /\/Subtype\s*\/Type0/.test(f.dict)) cm = { map: new Map(), bytes: 2, unknown: true };
-    cmapCache.set(fontNum, cm);
-    return cm;
+    if (tu && objs.get(tu)?.stream) cmap = parseCMap(objs.get(tu).stream.toString('latin1'));
+    else if (f && /\/Subtype\s*\/Type0/.test(f.dict)) cmap = { map: new Map(), bytes: 2, unknown: true };
+    fontCache.set(fontNum, { cmap, width: f ? glyphWidths(f.dict, objs, deref) : () => 500, bytes: cmap?.bytes || (f && /\/Subtype\s*\/Type0/.test(f.dict) ? 2 : 1) });
+    return fontCache.get(fontNum);
   };
   const fontsFromResources = (resDict) => {
     const out = {};
@@ -188,46 +202,120 @@ function pdfText(buf) {
     if (arr) for (const m of arr[1].matchAll(/(\d+)\s+\d+\s+R/g)) contentRefs.push(Number(m[1]));
     else { const r = refOf(page.dict, 'Contents'); if (r) contentRefs.push(r); }
     const content = contentRefs.map((r) => objs.get(r)?.stream?.toString('latin1') || '').join('\n');
-    chunks.push(contentText(content, (name) => (fonts[name] ? fontCMap(fonts[name]) : null)));
+    chunks.push(contentText(content, (name) => (fonts[name] ? fontInfo(fonts[name]) : null)));
   }
   if (!pages.length) {
     // Fallback: any content-looking stream.
     for (const o of objs.values()) if (o.stream && /\b(Tj|TJ)\b/.test(o.stream.toString('latin1'))) chunks.push(contentText(o.stream.toString('latin1'), () => null));
   }
-  return chunks.join('\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return chunks.join('\n').normalize('NFKC').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-function contentText(c, cmapFor) {
-  let out = '';
-  let cmap = null;
-  let lastName = null;
-  const tok = /\((?:\\[\s\S]|[^\\)])*\)|<[0-9a-fA-F\s]*>|\[|\]|-?\d*\.?\d+|\/[^\s/\[\]()<>]+|[A-Za-z'"*]+/g;
-  let m, arr = null;
-  const decode = (bytes) => {
-    if (cmap && cmap.map.size) {
-      let s = '';
-      for (let i = 0; i + cmap.bytes <= bytes.length; i += cmap.bytes) {
-        const code = cmap.bytes === 2 ? (bytes[i] << 8) | bytes[i + 1] : bytes[i];
-        s += cmap.map.get(code) ?? '';
-      }
-      return s;
+// Glyph advance widths (1/1000 em) from /Widths (simple fonts) or the descendant CIDFont's /W (Type0).
+function glyphWidths(dict, objs, deref) {
+  const nums = (s) => String(s || '').match(/-?\d*\.?\d+/g)?.map(Number) || [];
+  if (/\/Subtype\s*\/Type0/.test(dict)) {
+    const dm = dict.match(/\/DescendantFonts\s*(\[[^\]]*\]|\d+\s+\d+\s+R)/);
+    let d = dm ? dm[1] : '';
+    if (/R$/.test(d.trim())) d = deref(d);
+    const inner = d.match(/\[\s*(\d+\s+\d+\s+R)\s*\]/);
+    const cid = inner ? deref(inner[1]) : d;
+    const dw = Number((cid.match(/\/DW\s+(\d+)/) || [])[1] || 1000);
+    const map = new Map();
+    let wTxt = '';
+    const wi = cid.search(/\/W\s*\[/);
+    if (wi >= 0) {
+      let depth = 0, k = cid.indexOf('[', wi);
+      const from = k;
+      for (; k < cid.length; k++) { if (cid[k] === '[') depth++; else if (cid[k] === ']' && !--depth) break; }
+      wTxt = cid.slice(from + 1, k);
+    } else {
+      const wr = cid.match(/\/W\s+(\d+\s+\d+\s+R)/);
+      if (wr) wTxt = String(deref(wr[1])).replace(/^\s*\[|\]\s*$/g, '');
     }
-    if (cmap?.unknown) return '';
-    return Buffer.from(bytes).toString('latin1');
+    const tok = wTxt.match(/\[[^\]]*\]|-?\d*\.?\d+/g) || [];
+    for (let i = 0; i < tok.length;) {
+      const c = Number(tok[i]);
+      if (tok[i + 1]?.startsWith('[')) { nums(tok[i + 1]).forEach((w, j) => map.set(c + j, w)); i += 2; }
+      else if (tok[i + 2] !== undefined) { for (let x = c; x <= Number(tok[i + 1]) && x - c < 65536; x++) map.set(x, Number(tok[i + 2])); i += 3; }
+      else break;
+    }
+    return (code) => map.get(code) ?? dw;
+  }
+  const first = Number((dict.match(/\/FirstChar\s+(\d+)/) || [])[1] || 0);
+  const wm = dict.match(/\/Widths\s*(\[[^\]]*\]|\d+\s+\d+\s+R)/);
+  const widths = wm ? nums(/R$/.test(wm[1].trim()) ? deref(wm[1]) : wm[1]) : [];
+  return (code) => widths[code - first] ?? 500;
+}
+
+// Lays text out from positioning operators: a new line when the baseline moves, a space only
+// when the pen jumps further than the glyphs just drawn (generators often place each glyph separately).
+function contentText(c, fontFor) {
+  let out = '';
+  let font = null, size = 10;
+  let a = 1, d = 1;                    // text-matrix scale
+  let lineX = 0, lineY = 0, leading = 0; // start of the current text line (user space)
+  let penX = null, penY = null;          // where the last drawn glyph ended
+  const nums = [];
+  let arr = null;
+  const tok = /\((?:\\[\s\S]|[^\\)])*\)|<[0-9a-fA-F\s]*>|\[|\]|-?\d*\.?\d+|\/[^\s/\[\]()<>]+|[A-Za-z'"*]+/g;
+  let m, lastName = null;
+  const eff = () => Math.abs(size * d) || 10;
+  const moveTo = (x, y) => {
+    if (penX !== null && out && !out.endsWith('\n')) {
+      if (Math.abs(y - penY) > eff() * 0.5) out += '\n';
+      else if ((x - penX > eff() * 0.2 || x < penX - eff() * 2) && !out.endsWith(' ')) out += ' ';
+    }
+    lineX = x; lineY = y; penX = x; penY = y;
+  };
+  const decode = (bytes) => {
+    const cm = font?.cmap;
+    const step = font?.bytes || 1;
+    let s = '', units = 0;
+    for (let i = 0; i + step <= bytes.length; i += step) {
+      const code = step === 2 ? (bytes[i] << 8) | bytes[i + 1] : bytes[i];
+      units += font ? font.width(code) : 500;
+      if (cm && cm.map.size) s += cm.map.get(code) ?? '';
+      else if (!cm?.unknown) s += String.fromCharCode(code);
+    }
+    return { s, units };
+  };
+  const show = ({ s, units }) => {
+    if (penX === null) { penX = lineX; penY = lineY; }
+    out += s;
+    penX += (units / 1000) * size * a;
   };
   while ((m = tok.exec(c))) {
     const t = m[0];
+    if (/^-?\d*\.?\d+$/.test(t)) {
+      if (arr) { const n = Number(t); if (n < -200 && !out.endsWith(' ')) arr.push({ s: ' ', units: 0 }); arr.push({ s: '', units: -n }); }
+      else nums.push(Number(t));
+      continue;
+    }
     if (t[0] === '/') { lastName = t.slice(1); continue; }
-    if (t === 'Tf') { cmap = cmapFor(lastName); continue; }
     if (t === '[') { arr = []; continue; }
     if (t === ']') continue;
-    if (t[0] === '(') { const str = decode(literalBytes(t.slice(1, -1))); if (arr) arr.push(str); else out += str; continue; }
-    if (t[0] === '<' && t.length > 2) { const hx = t.slice(1, -1).replace(/\s/g, ''); const bytes = []; for (let i = 0; i < hx.length; i += 2) bytes.push(parseInt(hx.slice(i, i + 2).padEnd(2, '0'), 16)); const str = decode(bytes); if (arr) arr.push(str); else out += str; continue; }
-    if (arr && /^-?\d*\.?\d+$/.test(t)) { if (Number(t) < -200) arr.push(' '); continue; }
-    if (t === 'TJ') { out += (arr || []).join(''); arr = null; continue; }
-    if (t === 'Tj') continue;
-    if (t === "'" || t === '"') { out += '\n'; continue; }
-    if (t === 'Td' || t === 'TD' || t === 'T*' || t === 'Tm' || t === 'ET') { if (!out.endsWith('\n') && !out.endsWith(' ')) out += t === 'Td' ? ' ' : '\n'; }
+    if (t[0] === '(' || (t[0] === '<' && t.length > 2)) {
+      let bytes;
+      if (t[0] === '(') bytes = literalBytes(t.slice(1, -1));
+      else { const hx = t.slice(1, -1).replace(/\s/g, ''); bytes = []; for (let i = 0; i < hx.length; i += 2) bytes.push(parseInt(hx.slice(i, i + 2).padEnd(2, '0'), 16)); }
+      const g = decode(bytes);
+      if (arr) arr.push(g); else show(g);
+      continue;
+    }
+    const n = nums.splice(0);
+    switch (t) {
+      case 'Tf': font = fontFor(lastName); size = n[0] ?? size; break;
+      case 'BT': a = 1; d = 1; lineX = 0; lineY = 0; break;
+      case 'Tm': if (n.length >= 6) { a = Math.hypot(n[0], n[1]) || 1; d = n[3] < 0 ? -Math.hypot(n[2], n[3]) : Math.hypot(n[2], n[3]) || 1; moveTo(n[4], n[5]); } break;
+      case 'TD': leading = -(n[1] || 0); // falls through
+      case 'Td': if (n.length >= 2) moveTo(lineX + n[0] * a, lineY + n[1] * d); break;
+      case 'TL': leading = n[0] || 0; break;
+      case 'T*': moveTo(lineX, lineY - leading * d); break;
+      case "'": case '"': moveTo(lineX, lineY - leading * d); break;
+      case 'TJ': for (const g of arr || []) show(g); arr = null; break;
+      default: break;
+    }
   }
   return out;
 }

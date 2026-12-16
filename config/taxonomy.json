@@ -8,7 +8,13 @@
     "co op",
     "summer analyst",
     "summer associate",
-    "student",
+    "student trainee",
+    "student researcher",
+    "student engineer",
+    "student developer",
+    "student program",
+    "student worker",
+    "student position",
     "apprentice",
     "university program",
     "early career program",
@@ -204,6 +210,25 @@
         "llm",
         "artificial intelligence",
         "data platform"
+      ]
+    },
+    "manufacturing": {
+      "label": "Manufacturing / hardware",
+      "keywords": [
+        "manufacturing",
+        "factory",
+        "production line",
+        "mes",
+        "manufacturing execution",
+        "supply chain",
+        "assembly",
+        "quality assurance",
+        "work instructions",
+        "traceability",
+        "hardware",
+        "industrial",
+        "machining",
+        "additive manufacturing"
       ]
     },
     "tech": {
@@ -511,6 +536,61 @@
     "Debugging": [
       "debugging",
       "troubleshooting"
+    ],
+    "Node.js": [
+      "node.js",
+      "nodejs",
+      "node js"
+    ],
+    "FastAPI": [
+      "fastapi",
+      "flask",
+      "django"
+    ],
+    "ETL": [
+      "etl",
+      "elt",
+      "data pipeline",
+      "data pipelines",
+      "data ingestion"
+    ],
+    "Data Modeling": [
+      "data modeling",
+      "data modelling",
+      "dimensional modeling",
+      "schema design"
+    ],
+    "Airflow": [
+      "airflow",
+      "apache airflow",
+      "dagster",
+      "prefect"
+    ],
+    "dbt": [
+      "dbt"
+    ],
+    "Kafka": [
+      "kafka",
+      "apache kafka",
+      "kinesis",
+      "pub/sub"
+    ],
+    "Snowflake": [
+      "snowflake",
+      "bigquery",
+      "redshift",
+      "data warehouse",
+      "data warehousing"
+    ],
+    "CI/CD": [
+      "ci/cd",
+      "continuous integration",
+      "github actions",
+      "jenkins"
+    ],
+    "Terraform": [
+      "terraform",
+      "infrastructure as code"
     ]
   },
   "adjacentSkills": {
@@ -604,6 +684,46 @@
     "Data Visualization": [
       "Excel",
       "Pandas"
+    ],
+    "Node.js": [
+      "JavaScript",
+      "TypeScript"
+    ],
+    "FastAPI": [
+      "Python",
+      "REST APIs"
+    ],
+    "ETL": [
+      "SQL",
+      "Python",
+      "Pandas"
+    ],
+    "Data Modeling": [
+      "SQL",
+      "PostgreSQL"
+    ],
+    "Airflow": [
+      "Python",
+      "ETL"
+    ],
+    "dbt": [
+      "SQL"
+    ],
+    "Kafka": [
+      "Distributed Systems"
+    ],
+    "Snowflake": [
+      "SQL",
+      "PostgreSQL"
+    ],
+    "CI/CD": [
+      "Git",
+      "Docker"
+    ],
+    "Terraform": [
+      "AWS",
+      "GCP",
+      "Azure"
     ]
   },
   "learnableSkills": [
@@ -617,7 +737,9 @@
     "Debugging",
     "SQL",
     "Pandas",
-    "HTML/CSS"
+    "HTML/CSS",
+    "CI/CD",
+    "dbt"
   ],
   "hardwareTitleWords": [
     "electrical",

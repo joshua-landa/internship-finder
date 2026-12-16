@@ -6,7 +6,7 @@ import { ROOT, HOST, PORT, DEMO, DATA_DIR, getProfile, saveProfile, getSourcesCo
 import { getDb, now, parseJson } from './src/db.js';
 import { runScan, scanState, sourceStatuses, lastScan, startScheduler, upsertJobs } from './src/scan.js';
 import { listJobs, jobDetail, BUILTIN_VIEWS, DEFAULT_FILTERS } from './src/analyze.js';
-import { listResumes, getResume, addResume, updateResume, deleteResume, resumeFilePath, createTailoredCopy, getDefaults, setDefault, RESUME_TAGS, MAX_RESUME_BYTES } from './src/resumes.js';
+import { listResumes, getResume, addResume, updateResume, deleteResume, resumeFilePath, createTailoredCopy, resumeReview, getDefaults, setDefault, RESUME_TAGS, MAX_RESUME_BYTES } from './src/resumes.js';
 import { setTracker, trackerRows, prepareApplication, recordOpened, confirmSubmitted, jobEvents, TRACKER_STATUSES } from './src/tracker.js';
 import { toCsv, JOB_COLUMNS, TRACKER_COLUMNS, backupZip } from './src/exporters.js';
 import { resolveUrl, fromForm } from './src/adapters/manual.js';
@@ -57,6 +57,14 @@ route('PUT', '/api/profile', ({ body }) => {
   if (p.gpa !== null && p.gpa !== '' && p.gpa !== undefined && !(Number(p.gpa) >= 0 && Number(p.gpa) <= 4.5)) throw new HttpError(400, 'GPA must be a number between 0 and 4.5');
   saveProfile(p);
   return getProfile();
+});
+
+// How many open postings are 'Needs review' because each profile fact is not set yet.
+route('GET', '/api/profile/impact', () => {
+  const all = listJobs({ difficulty: [], hideIneligible: false, includeOther: true, myCountries: false });
+  const counts = {};
+  for (const j of all.jobs) for (const k of j.eligibility.missingProfile || []) counts[k] = (counts[k] || 0) + 1;
+  return { open: all.total, needsReview: all.jobs.filter((j) => j.eligibility.overall === 'review').length, missing: counts };
 });
 
 route('PUT', '/api/sources', ({ body }) => {
@@ -160,6 +168,11 @@ route('POST', '/api/resumes', ({ raw, req }) => {
   const tags = decodeURIComponent(req.headers['x-tags'] || '').split(',').filter(Boolean);
   try { return addResume({ buffer: raw, filename, name: decodeURIComponent(req.headers['x-name'] || ''), tags }); }
   catch (e) { throw new HttpError(400, e.message); }
+});
+route('GET', '/api/resumes/:id/review', ({ params }) => {
+  const r = resumeReview(Number(params.id), getProfile());
+  if (!r) throw new HttpError(404, 'Resume not found');
+  return r;
 });
 route('PATCH', '/api/resumes/:id', ({ params, body }) => updateResume(Number(params.id), body));
 route('DELETE', '/api/resumes/:id', ({ params }) => { deleteResume(Number(params.id)); return { ok: true }; });

@@ -123,7 +123,29 @@ function migrate(d) {
     detail TEXT DEFAULT '{}'
   );
   `);
+  runMigrations(d);
 }
+
+// Versioned, additive migrations tracked with PRAGMA user_version. Each step must be safe to
+// re-run (columns are added only when missing), so an interrupted upgrade can simply restart.
+export const MIGRATIONS = [];
+export function addColumn(d, table, column, decl) {
+  const cols = d.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  if (!cols.includes(column)) d.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${decl}`);
+}
+function runMigrations(d) {
+  let v = d.prepare('PRAGMA user_version').get().user_version;
+  for (; v < MIGRATIONS.length; v++) {
+    d.exec('BEGIN');
+    try { MIGRATIONS[v](d); d.exec(`PRAGMA user_version = ${v + 1}`); d.exec('COMMIT'); }
+    catch (e) { d.exec('ROLLBACK'); throw e; }
+  }
+}
+// 1: résumé review (skills the user rejected, when the extraction was reviewed).
+MIGRATIONS.push((d) => {
+  addColumn(d, 'resumes', 'rejected_skills', "TEXT DEFAULT '[]'");
+  addColumn(d, 'resumes', 'reviewed_at', 'TEXT');
+});
 
 export const now = () => new Date().toISOString();
 export const parseJson = (s, fallback) => {

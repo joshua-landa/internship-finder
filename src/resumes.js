@@ -6,8 +6,9 @@ import { getDb, now, parseJson } from './db.js';
 import { RESUME_DIR, getTaxonomy, bumpStamp } from './config.js';
 import { extractText } from './extract.js';
 import { findSkills } from './match/difficulty.js';
+import { proposeEducation, compareWithProfile } from './education.js';
 
-export const RESUME_TAGS = ['fde', 'swe', 'data', 'defense', 'finance', 'general'];
+export const RESUME_TAGS = ['fde', 'swe', 'data', 'defense', 'finance', 'manufacturing', 'general'];
 const ALLOWED = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt: 'text/plain', md: 'text/markdown' };
 export const MAX_RESUME_BYTES = 10 * 1024 * 1024;
 
@@ -17,9 +18,10 @@ export function toResume(r) {
   if (!r) return null;
   const extracted = parseJson(r.extracted_skills, []);
   const extra = parseJson(r.extra_skills, []);
+  const rejected = new Set(parseJson(r.rejected_skills, []));
   return {
     id: r.id, name: r.name, filename: r.filename, mime: r.mime, size: r.size, uploadedAt: r.uploaded_at,
-    tags: parseJson(r.tags, []), extractedSkills: extracted, extraSkills: extra, skills: [...new Set([...extracted, ...extra])],
+    tags: parseJson(r.tags, []), extractedSkills: extracted, extraSkills: extra, rejectedSkills: [...rejected], skills: [...new Set([...extracted.filter((x) => !rejected.has(x)), ...extra])], reviewedAt: r.reviewed_at || null,
     notes: r.notes, parseNote: r.parse_note, parentId: r.parent_id, textLength: (r.text || '').length,
   };
 }
@@ -55,13 +57,26 @@ export function addResume({ buffer, filename, name, tags = [], parentId = null, 
   return getResume(id);
 }
 
-export function updateResume(id, { name, tags, extraSkills, notes }) {
+export function updateResume(id, { name, tags, extraSkills, rejectedSkills, notes, reviewed }) {
   const r = getResume(id);
   if (!r) throw new Error('Resume not found');
-  getDb().prepare('UPDATE resumes SET name = ?, tags = ?, extra_skills = ?, notes = ? WHERE id = ?')
-    .run(name ?? r.name, JSON.stringify(cleanTags(tags ?? r.tags)), JSON.stringify(extraSkills ?? r.extraSkills), notes ?? r.notes, id);
+  const list = (v, cur) => (Array.isArray(v) ? [...new Set(v.map((x) => String(x).trim()).filter(Boolean))] : cur);
+  getDb().prepare('UPDATE resumes SET name = ?, tags = ?, extra_skills = ?, rejected_skills = ?, notes = ?, reviewed_at = COALESCE(?, reviewed_at) WHERE id = ?')
+    .run(name ?? r.name, JSON.stringify(cleanTags(tags ?? r.tags)), JSON.stringify(list(extraSkills, r.extraSkills)), JSON.stringify(list(rejectedSkills, r.rejectedSkills)),
+      notes ?? r.notes, reviewed ? now() : null, id);
   bumpStamp();
   return getResume(id);
+}
+
+// Everything the review screen needs: the extracted text, each detected skill with the line it
+// was found on, and education facts proposed from the text (compared with the current profile).
+export function resumeReview(id, profile) {
+  const row = getDb().prepare('SELECT * FROM resumes WHERE id = ?').get(id);
+  if (!row) return null;
+  const r = toResume(row);
+  const text = row.text || '';
+  const detected = findSkills(text, getTaxonomy()).map((s) => ({ skill: s.skill, quote: s.quote, kept: !r.rejectedSkills.includes(s.skill) }));
+  return { resume: r, text, detected, education: compareWithProfile(proposeEducation(text), profile), taxonomySkills: Object.keys(getTaxonomy().skills) };
 }
 
 export function deleteResume(id) {

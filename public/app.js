@@ -535,8 +535,9 @@ async function renderResumes() {
       if (!f) return toast('Choose a file first', 'err');
       try {
         const r = await api('POST', '/api/resumes', await f.arrayBuffer(), { raw: true, headers: { 'X-Filename': encodeURIComponent(f.name), 'X-Name': encodeURIComponent(name.value || ''), 'X-Tags': encodeURIComponent(tagBoxes.filter((x) => x.box.checked).map((x) => x.t).join(',')), 'Content-Type': 'application/octet-stream' } });
-        toast(`Uploaded “${r.name}”: ${r.extractedSkills.length} skills detected`);
-        render();
+        toast(`Uploaded “${r.name}”: ${r.extractedSkills.length} skills detected. Review what was extracted.`);
+        await render();
+        openResumeReview(r.id);
       } catch (e) { toast(e.message, 'err'); }
     } }, 'Upload'),
     h('p', { class: 'muted small-text' }, 'Files are stored only on this computer in your data folder. Text is extracted locally to detect skills; nothing is sent to any AI service.'));
@@ -568,8 +569,8 @@ function resumeCard(r) {
   const tagBoxes = S.meta.resumeTags.map((t) => ({ t, box: h('input', { type: 'checkbox', checked: r.tags.includes(t) }) }));
   return h('div', { class: 'panel resume' },
     h('div', { class: 'resume-head' },
-      h('div', {}, h('b', {}, r.name), h('div', { class: 'muted' }, `${r.filename} · ${(r.size / 1024).toFixed(0)} KB · uploaded ${fmtDate(r.uploadedAt)}${r.parentId ? ` · tailored from #${r.parentId}` : ''}`)),
-      h('div', { class: 'link-row' }, ext(`/api/resumes/${r.id}/file`, 'Preview ↗'), h('a', { href: `/api/resumes/${r.id}/file?download=1` }, 'Download'),
+      h('div', {}, h('b', {}, r.name), ' ', r.reviewedAt ? h('span', { class: 'mini good' }, 'reviewed') : h('span', { class: 'mini warn' }, 'extraction not reviewed'), h('div', { class: 'muted' }, `${r.filename} · ${(r.size / 1024).toFixed(0)} KB · uploaded ${fmtDate(r.uploadedAt)}${r.parentId ? ` · tailored from #${r.parentId}` : ''}`)),
+      h('div', { class: 'link-row' }, h('button', { class: 'small', onclick: () => openResumeReview(r.id) }, 'Review extraction'), ext(`/api/resumes/${r.id}/file`, 'Preview ↗'), h('a', { href: `/api/resumes/${r.id}/file?download=1` }, 'Download'),
         h('button', { class: 'small danger', onclick: async () => {
           if (!confirm(`Delete “${r.name}” (${r.filename}) from this computer? This permanently removes the stored file and cannot be undone.`)) return;
           await api('DELETE', `/api/resumes/${r.id}`);
@@ -579,7 +580,7 @@ function resumeCard(r) {
     r.parseNote ? h('p', { class: 'notice' }, r.parseNote) : null,
     h('label', { class: 'field' }, 'Version name', (name = h('input', { value: r.name }))),
     h('div', { class: 'chips' }, tagBoxes.map(({ t, box }) => h('label', { class: 'check inline' }, box, t))),
-    h('div', { class: 'skills' }, h('span', { class: 'label' }, 'Detected skills: '), r.extractedSkills.length ? r.extractedSkills.map((s) => h('span', { class: 'mini good' }, s)) : h('span', { class: 'muted' }, 'none detected')),
+    h('div', { class: 'skills' }, h('span', { class: 'label' }, 'Skills used for matching: '), r.skills.length ? r.skills.map((s) => h('span', { class: 'mini good' }, s)) : h('span', { class: 'muted' }, 'none detected')),
     h('label', { class: 'field' }, 'Extra skills the parser missed (comma-separated)', (extra = h('input', { value: r.extraSkills.join(', ') }))),
     r.notes ? h('pre', { class: 'notes' }, r.notes) : null,
     h('button', { onclick: async () => {
@@ -587,6 +588,80 @@ function resumeCard(r) {
       toast('Saved');
       render();
     } }, 'Save'));
+}
+
+// Review what the parser extracted from a résumé: keep or reject each detected skill (with the
+// line it came from), add missed skills, and choose which proposed education facts, if any, to
+// copy into the profile. Nothing is applied until the user saves, and each field is opt-in.
+async function openResumeReview(id) {
+  const rv = await api('GET', `/api/resumes/${id}/review`);
+  const r = rv.resume;
+  const keep = new Map(rv.detected.map((d) => [d.skill, h('input', { type: 'checkbox', checked: d.kept })]));
+  let extraEl;
+  const LABELS = { school: 'School', degreeLevel: 'Degree level', major: 'Major', minors: 'Minors', expectedGraduation: 'Expected graduation (YYYY-MM)', gpa: 'GPA' };
+  const eduRows = Object.entries(rv.education).map(([k, e]) => {
+    const input = h('input', { value: Array.isArray(e.value) ? e.value.join(', ') : e.value, class: 'grow' });
+    const apply = h('input', { type: 'checkbox', disabled: e.same });
+    return { k, e, input, apply };
+  });
+  const body = h('div', { class: 'review' },
+    r.parseNote ? h('p', { class: 'notice' }, r.parseNote) : null,
+    h('p', { class: 'muted small-text' }, 'Everything below was read from your file on this computer. Uncheck anything wrong, add what was missed. Education facts are only copied to your profile if you tick them.'),
+    h('div', { class: 'review-grid' },
+      h('div', {},
+        h('h4', {}, `Detected skills (${rv.detected.length})`),
+        rv.detected.length ? h('div', { class: 'skill-review' }, rv.detected.map((d) => h('label', { class: 'check skill-row', title: d.quote }, keep.get(d.skill), h('b', {}, d.skill), h('span', { class: 'muted small-text' }, `“${d.quote}”`)))) : h('p', { class: 'muted' }, 'No skills from the matching rules were found in the text.'),
+        h('label', { class: 'field' }, 'Skills the parser missed (comma-separated)', (extraEl = h('input', { value: r.extraSkills.join(', '), list: 'skill-names' }))),
+        h('datalist', { id: 'skill-names' }, rv.taxonomySkills.map((x) => h('option', { value: x }))),
+        h('h4', {}, 'Proposed education facts'),
+        eduRows.length ? h('table', { class: 'grid' },
+          h('thead', {}, h('tr', {}, ['Copy to profile', 'Field', 'Value (editable)', 'Currently in profile', 'Found in'].map((x) => h('th', {}, x)))),
+          h('tbody', {}, eduRows.map(({ k, e, input, apply }) => h('tr', {},
+            h('td', {}, apply, e.same ? h('span', { class: 'muted small-text' }, ' same') : null),
+            h('td', {}, LABELS[k] || k),
+            h('td', {}, input, e.note ? h('div', { class: 'warn-text small-text' }, e.note) : null),
+            h('td', {}, e.current === null || e.current === '' ? h('span', { class: 'muted' }, 'not set') : String(e.current)),
+            h('td', { class: 'small-text' }, `“${e.quote}”`))))) : h('p', { class: 'muted' }, 'No education facts were clearly stated, so none are proposed.')),
+      h('div', {},
+        h('h4', {}, `Extracted text (${rv.text.length.toLocaleString()} characters)`),
+        h('pre', { class: 'extracted' }, rv.text || '(no text could be read)'))),
+    h('div', { class: 'modal-actions' },
+      h('button', { class: 'primary', onclick: async () => {
+        try {
+          await api('PATCH', `/api/resumes/${id}`, {
+            rejectedSkills: [...keep].filter(([, box]) => !box.checked).map(([s]) => s),
+            extraSkills: extraEl.value.split(',').map((x) => x.trim()).filter(Boolean),
+            reviewed: true,
+          });
+          const chosen = eduRows.filter((x) => x.apply.checked);
+          if (chosen.length) {
+            const p = structuredClone(S.meta.profile);
+            for (const { k, input } of chosen) {
+              const v = input.value.trim();
+              p[k] = k === 'gpa' ? (v === '' ? null : Number(v)) : k === 'minors' ? v.split(',').map((x) => x.trim()).filter(Boolean) : v || null;
+            }
+            await api('PUT', '/api/profile', p);
+            await loadMeta();
+          }
+          close();
+          toast(chosen.length ? `Review saved; ${chosen.length} profile field(s) updated` : 'Review saved');
+          render();
+        } catch (e) { toast(e.message, 'err'); }
+      } }, 'Save review'),
+      h('button', { onclick: () => close() }, 'Cancel')));
+  const close = modal(`Review extraction — ${r.name}`, body, { wide: true });
+}
+
+// Profile completeness: which unset facts are holding postings at "Needs review".
+async function profileImpact() {
+  try {
+    const imp = await api('GET', '/api/profile/impact');
+    const rows = Object.entries(imp.missing).sort((a, b) => b[1] - a[1]);
+    return h('div', { class: 'panel' }, h('h3', {}, 'What is still unset'),
+      h('p', { class: 'muted small-text' }, `${imp.needsReview} of ${imp.open} open postings are “Needs review”. These unset facts are the reason; the app will not guess them.`),
+      rows.length ? h('table', { class: 'grid' }, h('tbody', {}, rows.map(([k, n]) => h('tr', {}, h('td', {}, PROFILE_LABELS[k] || k), h('td', { class: 'num' }, `${n} posting${n === 1 ? '' : 's'}`)))))
+        : h('p', {}, 'Every eligibility fact that open postings ask about is set.'));
+  } catch { return null; }
 }
 
 // =====================================================================
@@ -605,6 +680,7 @@ async function renderProfile() {
   const list = (label, get, set) => text(label, () => (get() || []).join(', '), (v) => set(v.split(',').map((s) => s.trim()).filter(Boolean)));
   const num = (label, get, set, attrs = {}) => h('label', { class: 'field' }, label, h('input', { type: 'number', value: get() ?? '', oninput: (e) => set(e.target.value === '' ? null : Number(e.target.value)), ...attrs }));
 
+  const impact = await profileImpact();
   const projectsText = (p.experience.projects || []).map((x) => `${x.name}: ${(x.skills || []).join(', ')}`).join('\n');
   const answersText = (p.application.savedAnswers || []).map((a) => `${a.question}\n${a.answer}`).join('\n---\n');
   let projectsEl, answersEl;
@@ -612,6 +688,7 @@ async function renderProfile() {
   const form = h('div', { class: 'page profile' },
     h('div', { class: 'page-head' }, h('h2', {}, 'Profile'), h('span', { class: 'muted' }, 'Stored locally in ', S.meta.dataDir)),
     h('p', { class: 'notice' }, 'Leave anything you have not decided as “Not set”. The app never guesses these; requirements that depend on them are shown as Needs review.'),
+    impact,
     h('div', { class: 'panel' }, h('h3', {}, 'Education'),
       h('div', { class: 'form-grid' },
         text('School', () => p.school, (v) => (p.school = v)),

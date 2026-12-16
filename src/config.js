@@ -10,8 +10,9 @@ loadDotEnv(path.join(ROOT, '.env'));
 
 export const DEMO = process.env.DEMO_MODE === '1' || process.argv.includes('--demo');
 export const HOST = process.env.HOST || '127.0.0.1';
-export const PORT = Number(process.env.PORT || (DEMO ? 4318 : 4317));
-export const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(ROOT, DEMO ? 'data-demo' : 'data'));
+export const PORT = Number((process.argv.find((a) => a.startsWith('--port=')) || '').slice(7) || process.env.PORT || (DEMO ? 4318 : 4317));
+const argDir = (process.argv.find((a) => a.startsWith('--data-dir=')) || '').slice('--data-dir='.length);
+export const DATA_DIR = path.resolve(argDir || process.env.DATA_DIR || path.join(ROOT, DEMO ? 'data-demo' : 'data'));
 export const RESUME_DIR = path.join(DATA_DIR, 'resumes');
 export const DB_PATH = path.join(DATA_DIR, 'finder.sqlite');
 export const PROFILE_PATH = path.join(DATA_DIR, 'profile.json');
@@ -74,7 +75,24 @@ export function saveProfile(p) {
 }
 
 export function getSourcesConfig() {
-  return readJson(SOURCES_PATH, sourcesSample);
+  const cfg = readJson(SOURCES_PATH, sourcesSample);
+  return mergeSampleSources(cfg, JSON.parse(fs.readFileSync(sourcesSample, 'utf8')), (c) => writeJson(SOURCES_PATH, c));
+}
+
+// Sources added to the sample after the user's copy was made are merged in exactly once.
+// knownSampleIds remembers what was offered, so a source the user deleted is not re-added.
+export function mergeSampleSources(cfg, sample, save) {
+  const known = new Set(cfg.knownSampleIds || cfg.sources.map((s) => s.id));
+  const have = new Set(cfg.sources.map((s) => s.id));
+  let changed = !cfg.knownSampleIds;
+  for (const s of sample.sources) {
+    if (!known.has(s.id) && !have.has(s.id)) { cfg.sources.push(structuredClone(s)); changed = true; }
+    if (!known.has(s.id)) { known.add(s.id); changed = true; }
+  }
+  for (const k of ['concurrency']) if (cfg[k] === undefined && sample[k] !== undefined) { cfg[k] = sample[k]; changed = true; }
+  cfg.knownSampleIds = [...known];
+  if (changed && save) save(cfg);
+  return cfg;
 }
 export function saveSourcesConfig(cfg) {
   writeJson(SOURCES_PATH, cfg);

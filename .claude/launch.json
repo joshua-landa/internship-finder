@@ -4,14 +4,29 @@
     {
       "name": "internship-finder",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["server.js"],
+      "runtimeArgs": [
+        "server.js"
+      ],
       "port": 4317
     },
     {
       "name": "internship-finder-demo",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["server.js", "--demo"],
+      "runtimeArgs": [
+        "server.js",
+        "--demo"
+      ],
       "port": 4318
+    },
+    {
+      "name": "internship-finder-sandbox",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "server.js",
+        "--data-dir=data-sandbox",
+        "--port=4319"
+      ],
+      "port": 4319
     }
   ]
 }
