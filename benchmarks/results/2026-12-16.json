@@ -1,191 +1,191 @@
 {
   "environment": {
-    "date": "2026-12-16T22:49:54.330Z",
+    "date": "2026-12-16T22:51:14.112Z",
     "node": "v26.15.0",
     "platform": "Windows_NT 10.0.26200 x64",
     "cpu": "AMD Ryzen 7 9800X3D 8-Core Processor",
     "cores": 16,
     "memoryGB": 66,
-    "commit": "f2b632c",
+    "commit": "f3cb59c",
     "dirty": false
   },
   "results": [
     {
       "dataset": "real",
       "reingest": {
-        "ms": 72.40019999999998,
+        "ms": 78.49909999999998,
         "changed": 0,
         "added": 0
       },
       "notes": [
         "Real data: 525 postings stored (520 open), 525 versions, 530 history events.",
         "Recorded live scan: 55.8 s for 46 sources, concurrency 3, 17,770 postings fetched, 47 HTTP requests, 60.1 MB response text.",
-        "Recorded live scan: 58.8 s for 46 sources, concurrency 3, 17,769 postings fetched, n/a HTTP requests, response size not recorded.",
-        "Recorded live scan: 60.9 s for 46 sources, concurrency 1, 17,769 postings fetched, n/a HTTP requests, response size not recorded."
+        "Recorded live scan: 58.8 s for 46 sources, concurrency 3, 17,769 postings fetched, 46 HTTP requests, 247.0 MB response text.",
+        "Recorded live scan: 60.9 s for 46 sources, concurrency 1, 17,769 postings fetched, 46 HTTP requests, 247.0 MB response text."
       ],
       "postings": 520,
       "analysisCold": {
-        "ms": 689.2429,
-        "perPostingMs": 1.3254671153846154,
+        "ms": 758.3420000000001,
+        "perPostingMs": 1.4583500000000003,
         "computed": 520
       },
       "listAfterRestart": {
-        "medianMs": 6.278699999999958,
+        "medianMs": 7.536800000000085,
         "runs": 3
       },
       "listWarm": {
-        "medianMs": 4.9144000000000005,
+        "medianMs": 5.597399999999993,
         "runs": 7
       },
       "listDefault": {
-        "medianMs": 4.511499999999955,
+        "medianMs": 4.70900000000006,
         "count": 18
       },
       "search": {
-        "medianMs": 7.327300000000037,
+        "medianMs": 7.964799999999968,
         "count": 264
       },
       "detail": {
-        "medianMs": 2.255800000000022,
+        "medianMs": 2.4944000000000415,
         "runs": 25
       },
       "dbBytes": 8884224,
-      "rssMB": 125.935616
+      "rssMB": 126.3616
     },
     {
       "dataset": "synthetic-1000",
       "ingest": {
-        "ms": 55.08119999999998,
-        "perSec": 18155.014778182034
+        "ms": 57.460499999999996,
+        "perSec": 17403.2596305288
       },
       "reingest": {
-        "ms": 42.00880000000001,
+        "ms": 48.72059999999999,
         "changed": 0,
         "added": 0
       },
       "incremental": {
-        "ms": 55.07139999999998,
+        "ms": 60.661,
         "changed": 10,
         "expected": 10
       },
       "postings": 1000,
       "analysisCold": {
-        "ms": 555.4152999999999,
-        "perPostingMs": 0.5554152999999998,
+        "ms": 571.0021999999999,
+        "perPostingMs": 0.5710021999999999,
         "computed": 1000
       },
       "listAfterRestart": {
-        "medianMs": 11.493200000000002,
+        "medianMs": 10.743200000000002,
         "runs": 3
       },
       "listWarm": {
-        "medianMs": 7.977499999999964,
+        "medianMs": 7.822200000000066,
         "runs": 7
       },
       "listDefault": {
-        "medianMs": 6.566000000000031,
+        "medianMs": 6.579800000000091,
         "count": 0
       },
       "search": {
-        "medianMs": 7.29810000000009,
+        "medianMs": 7.184500000000071,
         "count": 201
       },
       "detail": {
-        "medianMs": 1.2527000000000044,
+        "medianMs": 1.232499999999959,
         "runs": 25
       },
       "dbBytes": 9084928,
-      "rssMB": 161.964032
+      "rssMB": 161.796096
     },
     {
       "dataset": "synthetic-10000",
       "ingest": {
-        "ms": 523.6958000000001,
-        "perSec": 19095.05480089777
+        "ms": 584.7204,
+        "perSec": 17102.191064310395
       },
       "reingest": {
-        "ms": 476.33439999999996,
+        "ms": 569.5931999999999,
         "changed": 0,
         "added": 0
       },
       "incremental": {
-        "ms": 504.91179999999986,
+        "ms": 603.6276,
         "changed": 100,
         "expected": 100
       },
       "postings": 10000,
       "analysisCold": {
-        "ms": 5319.1276,
-        "perPostingMs": 0.53191276,
+        "ms": 5447.7971,
+        "perPostingMs": 0.54477971,
         "computed": 10000
       },
       "listAfterRestart": {
-        "medianMs": 119.83259999999973,
+        "medianMs": 121.2501000000002,
         "runs": 3
       },
       "listWarm": {
-        "medianMs": 86.4984000000004,
+        "medianMs": 85.00530000000072,
         "runs": 7
       },
       "listDefault": {
-        "medianMs": 74.03560000000107,
+        "medianMs": 76.37249999999949,
         "count": 3
       },
       "search": {
-        "medianMs": 67.96279999999933,
+        "medianMs": 68.5578000000005,
         "count": 2070
       },
       "detail": {
-        "medianMs": 1.3317000000006374,
+        "medianMs": 1.30370000000039,
         "runs": 25
       },
       "dbBytes": 89452544,
-      "rssMB": 777.793536
+      "rssMB": 784.32256
     },
     {
       "dataset": "synthetic-50000",
       "ingest": {
-        "ms": 3063.0737,
-        "perSec": 16323.472726105154
+        "ms": 3483.8509999999997,
+        "perSec": 14351.934109696427
       },
       "reingest": {
-        "ms": 2247.9730000000004,
+        "ms": 2443.4532999999997,
         "changed": 0,
         "added": 0
       },
       "incremental": {
-        "ms": 2534.986000000001,
+        "ms": 2467.4974999999995,
         "changed": 540,
         "expected": 540
       },
       "postings": 50000,
       "analysisCold": {
-        "ms": 27795.618499999997,
-        "perPostingMs": 0.5559123699999999,
+        "ms": 26478.446799999998,
+        "perPostingMs": 0.529568936,
         "computed": 50000
       },
       "listAfterRestart": {
-        "medianMs": 801.3318999999974,
+        "medianMs": 679.818499999994,
         "runs": 3
       },
       "listWarm": {
-        "medianMs": 583.4934999999969,
+        "medianMs": 521.6039000000019,
         "runs": 7
       },
       "listDefault": {
-        "medianMs": 488.1857000000018,
+        "medianMs": 500.3726999999999,
         "count": 7
       },
       "search": {
-        "medianMs": 337.0361000000048,
+        "medianMs": 366.28779999999824,
         "count": 10551
       },
       "detail": {
-        "medianMs": 1.2687000000005355,
+        "medianMs": 1.3580999999976484,
         "runs": 25
       },
       "dbBytes": 447381504,
-      "rssMB": 2841.92768
+      "rssMB": 2832.50688
     }
   ]
 }

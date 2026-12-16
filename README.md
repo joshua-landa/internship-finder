@@ -1,132 +1,319 @@
 # Internship Finder
 
-A personal internship finder that runs only on your computer. It pulls internship postings from employers' official public job boards and ranks them with explainable rules, with FDE/FDSE roles first. Each posting gets an eligibility label with quoted evidence and a difficulty label based on your profile and résumé. It also keeps a local résumé library and application tracker.
+A local-first data pipeline and decision tool for one student's internship search.
+- It ingests postings from employers' official public job-board APIs and keeps a history of every posting.
+- It labels every posting with role, eligibility and difficulty, and quotes the posting text as evidence.
+- It ranks the results with transparent rules. Those rules are built to be measured against human labels rather than assumed correct.
 
-- **Local only.** The server listens on `127.0.0.1`. Your data stays in `./data` (SQLite database, résumé files, profile). Nothing is synced, and nothing is sent to an AI service.
-- **No dependencies.** It needs Node.js 22.13 or newer (it uses the built-in `node:sqlite`). There is no `npm install` step.
-- **It never applies for you.** It prepares a review screen and opens the employer's official application page. It records an application only after you confirm that you submitted it yourself.
+![Job detail: score breakdown with quoted eligibility evidence (demo mode, fictional data)](docs/screenshots/demo-job-detail.png)
 
-## Quick start (Windows)
+<sub>All screenshots come from demo mode: fictional employers, postings and profile.</sub>
 
-1. Install Node.js 22.13+ from https://nodejs.org if `node --version` shows something older.
-2. Double-click **`start.cmd`**. Your browser opens at http://127.0.0.1:4317.
-   Optional: right-click `start.cmd` → *Send to → Desktop (create shortcut)* for a one-click icon.
-3. On first run:
-   1. **Profile**: set expected graduation, work authorization, citizenship / U.S. person status, clearance eligibility and relocation. Anything left "Not set" shows as **Needs review** and is never guessed.
-   2. **Resumes**: upload one or more versions and tag them (`fde`, `swe`, `data`, `defense`, `finance`, `general`). Skills are detected locally. Add any skills the parser missed.
-   3. Press **Scan now**.
+## The problem
 
-Other ways to run it:
+Internship postings are spread over hundreds of separate employer job boards. The details that decide whether a student can actually apply are buried in free text and phrased differently everywhere:
+- degree field, graduation window, class year
+- U.S. person or citizenship requirements, clearance, sponsorship
+- whether "experience" means coursework or two years in industry
 
-```powershell
-npm start          # same as start.cmd
-npm run demo       # demo mode on http://127.0.0.1:4318
-npm run scan       # one scan from the command line, prints a summary
-npm test           # 18 tests: matching rules, adapters, API, apply flow, exports
+Aggregators flatten these details, go stale, and rank by engagement. This tool answers three questions for one person, with evidence:
+
+1. **Which open internships fit what I want to do?** That means forward-deployed (FDE), software, data engineering, quant and manufacturing software.
+2. **Am I eligible, and if it's unclear, what exactly is unclear?** It never guesses citizenship, clearance, GPA or graduation date. If a profile fact is missing, the posting says *Needs review* and quotes the deciding sentence.
+3. **How hard is it for me specifically?** Required and preferred skills are compared with the selected résumé and profile.
+
+It runs on your own machine. It never logs in anywhere, never bypasses CAPTCHAs and never submits applications.
+
+## What it does
+
+| Area | Details |
+|---|---|
+| **Ingestion** | 46 verified employer boards (Greenhouse, Lever, Ashby). Optional USAJOBS and schema.org career pages, which are checked against robots.txt first. Idempotent upserts, per-source measurements, retries with backoff, bounded concurrency, cross-process scan lock. |
+| **History** | Every posting keeps *first seen / last seen*, versions, field changes, requirement lines added or removed, and *closed* and *reopened* events. Cards show New, Updated and Reopened badges. |
+| **Matching** | Role category, eligibility (Confirmed / Likely / Needs review / Not eligible) and difficulty (Beginner-friendly / Stretch / Experienced / Unclear), each with quoted evidence. Results are ranked by a 100-point score with a visible breakdown. |
+| **Résumés** | Local PDF and DOCX text extraction. Extracted skills and education are shown for review: you keep or reject each skill, add missed ones, and copy education fields to your profile one field at a time. |
+| **Evaluation** | Blind labeling UI, held-out and tuning sets, precision/recall/F1 and confusion matrices (see [Evaluation](#evaluation)). |
+| **Workflow** | Saved views, tracker, guided application review (you open the official page and submit yourself), CSV exports, backup. |
+
+![Sources tab: schedule, pace, per-source health (demo mode)](docs/screenshots/demo-sources.png)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Providers["Public job-board APIs"]
+    GH[Greenhouse]
+    LV[Lever]
+    AB[Ashby]
+    CP["Career pages<br/>(JSON-LD, robots.txt)"]
+  end
+  subgraph Ingest["Ingestion (src/scan.js, src/util.js)"]
+    POOL["Worker pool<br/>N sources in parallel"]
+    GATE["Per-host gate<br/>1 request in flight, min gap,<br/>retry + backoff + Retry-After"]
+    AD["Adapters → NormalizedJob"]
+    UP["Idempotent upsert<br/>content hash, dedupe,<br/>outage guard"]
+  end
+  subgraph Store["SQLite (node:sqlite, WAL)"]
+    JOBS[(jobs)]
+    HIST[("job_versions<br/>posting_events")]
+    RUNS[("scans<br/>source_runs")]
+    AN[(analysis)]
+    EV[("eval_samples<br/>eval_labels")]
+  end
+  subgraph Match["Rules (config/taxonomy.json)"]
+    CL[classify]
+    EL[eligibility]
+    DF[difficulty]
+    RK[rank]
+  end
+  RES["Résumés + profile<br/>(PDF/DOCX extraction,<br/>human review)"]
+  UI["Browser UI<br/>127.0.0.1 only"]
+
+  POOL --> AD
+  GH & LV & AB & CP --> GATE --> AD --> UP
+  UP --> JOBS & HIST & RUNS
+  JOBS --> CL --> EL --> DF --> RK --> AN
+  RES --> EL & DF
+  AN --> UI
+  JOBS -- "snapshots" --> EV
+  UI -- "human labels" --> EV
 ```
 
-## What you get
+**Data flow of one scan:**
 
-| Area | What it does |
-|---|---|
-| **Jobs** | Filters, search, sort and saved views: Top FDE/FDSE, Beginner-friendly, Beginner + Stretch, Defense, Finance, Data, Remote, Needs review, Deadline soon, All levels. Each card shows why it matched, eligibility, missing profile facts, skill gaps, age/deadline, source, fetch time and a link to the original posting. |
-| **Detail panel** | Score breakdown, each eligibility check with a quote from the posting, difficulty evidence, required vs preferred skills, résumé recommendation with per-job override, tracker, and full posting text. |
-| **Apply flow** | Review screen showing employer, role, the résumé that will be used (preview/download), prepared fields and your saved answers. You tick "I reviewed…" before the official page opens, and tick "I submitted…" before it is tracked as Applied. |
-| **Tracker** | Statuses: Interested, Applied, Interviewing, Rejected, Offer, Dismissed. Notes and dates are kept, and it exports to CSV. |
-| **Resumes** | Multiple versions with tags and upload dates. Defaults by role × industry, preview/download, tailored copies (only after you review the proposed checklist; the original is never edited), and delete. |
-| **Exports** | CSV of the current filtered list, a tracker CSV, and **Export backup (.zip)** with the database, profile, sources and résumés. |
+1. **Fetch in parallel, politely.** A worker pool takes up to `concurrency` sources at a time (default 3, max 8). Each provider host still gets **one request at a time**, with a minimum gap (default 1 s). Parallelism never increases the load on any single provider.
+2. **Fetch only what changed.** Greenhouse fetching is incremental:
+   - It reads the light job list, which is about 10× smaller than the full-content list.
+   - It keeps postings with internship-like titles.
+   - It downloads a full posting only if the posting is new or its `updated_at` changed. Unchanged postings are rebuilt from the database.
+
+   Lever and Ashby return the whole board in one request.
+3. **Upsert idempotently.** Each posting is normalized and given a content hash, then the upsert decides what happened:
+   - **Unchanged:** only `last_seen` moves.
+   - **Changed:** a new version is stored, plus a diff event naming the changed fields and the requirement lines added or removed.
+   - **Missing from the board:** the posting is marked *closed*.
+   - **Back again:** the posting is marked *reopened*.
+4. **Outage guard.** If a source suddenly returns zero postings, or loses more than 90% of a large board, nothing is closed and the source gets a warning instead.
+5. **Measure.** Each source run writes duration, HTTP time, requests, attempts, retries, bytes and counts to `source_runs`. A failed source is recorded, never closes anything, and doesn't stop the other sources.
+6. **Analyze once.** Classification, eligibility, difficulty and score are stored per posting, under a key derived from everything they depend on: rule version, taxonomy, profile, résumés and posting content. Only stale rows are recomputed. Freshness is applied when results are read, so stored scores don't go stale as postings age.
+
+## Technology choices and tradeoffs
+
+| Choice | Why | Cost |
+|---|---|---|
+| **Node.js with zero npm dependencies** (`node:sqlite`, `node:http`, `node:test`) | Nothing to install or audit, no supply chain for an app that holds a résumé, instant start | Hand-written PDF/DOCX extraction and HTTP routing. `node:sqlite` is still marked experimental. |
+| **SQLite in WAL mode** | One file, transactional upserts, real indexes. The CLI scanner and the app share it safely. | Single writer, which is fine for one user |
+| **Official public ATS APIs only** | Stable JSON, permitted by the providers, no scraping of logged-in pages | Workday and Taleo employers (most defense primes and banks) aren't covered and must be added by hand |
+| **Rules, not ML** (`config/taxonomy.json`) | Every decision is explainable with a quote, editable without code, and measurable against labels | Recall is limited to phrasing the rules know. Evaluation is how to find where. |
+| **Vanilla JS UI, no build step** | Easy to read, nothing to compile | More manual DOM code |
+| **Analysis stored and keyed by its inputs** | Restarting doesn't recompute everything. Editing a rule invalidates exactly the rows it affects. | Extra table, and stored rows need versioning (`ANALYSIS_VERSION`) |
 
 ## How matching works
 
-All matching rules live in [`config/taxonomy.json`](config/taxonomy.json): title synonyms per role category, skills and their aliases, adjacent and learnable skills, and accepted, broad and unrelated majors. You can edit them in **Sources → Matching rules** without touching code.
+All vocabulary lives in [`config/taxonomy.json`](config/taxonomy.json):
+- title synonyms per role category
+- skills with aliases, plus adjacent and learnable skills
+- accepted and broad majors
+- internship markers
 
-**Eligibility** (`src/match/eligibility.js`) checks major, student status/level, graduation window, class year, citizenship/export control, clearance, sponsorship/work authorization, location, and GPA (GPA is a preference only). Equal-opportunity boilerplate ("without regard to citizenship status…") is ignored.
-- **Confirmed match**: your major is named and nothing conflicts.
-- **Likely match**: "related field / STEM / quantitative" wording, or no major stated.
-- **Needs review**: a requirement depends on a profile fact you haven't set, or the posting lists other quantitative majors but not yours.
-- **Not eligible**: the posting explicitly limits to an unrelated major, to graduate students, or conflicts with a profile fact you set. Majors given only as examples ("majors such as…") are flagged for review, not excluded.
+You can edit it in **Sources → Matching rules**.
 
-**Difficulty** (`src/match/difficulty.js`) separates the requirements section from the preferred section. It then compares skills against your profile, projects and the selected résumé. "Any of" lists (e.g. "Python, Java, or C++") only need one of the skills.
-- **Beginner-friendly**: no unmet hard requirement, and most required skills are shown, adjacent or learnable.
-- **Stretch**: some gaps, or the posting prefers an internship or 1–2 years.
-- **Experienced**: 3+ years, or senior-level wording.
-- **Unclear**: no clear requirements to judge.
+**Eligibility** (`src/match/eligibility.js`) checks:
+- major, student status and degree level, graduation window, class year
+- citizenship and export control, clearance, sponsorship and work authorization
+- location
+- GPA, which counts only as a preference
 
-**Ranking** (`src/match/rank.js`):
+Equal-opportunity boilerplate is ignored, and every check returns a quote. The possible results:
+- **Confirmed:** your major is named and nothing conflicts.
+- **Likely:** "related field / STEM" wording, or no major requirement.
+- **Needs review:** the result depends on a profile fact you haven't set, or the wording is ambiguous. These postings are never silently hidden.
+- **Not eligible:** the posting explicitly excludes you, based on a fact you set.
 
-| Component | Weight |
-|---|---|
+**Difficulty** (`src/match/difficulty.js`) separates *required* from *preferred* sections and handles "any of" lists: "Python, Java, or C++" needs only one of them. It then compares against your skills, projects and the selected résumé:
+- **Beginner-friendly:** no unmet hard requirement, and most required skills are shown, adjacent or learnable.
+- **Stretch:** some gaps, or a prior internship or 1–2 years preferred.
+- **Experienced:** 3+ years or senior-level wording.
+- **Unclear:** not enough text to judge.
+
+**Score** (`src/match/rank.js`):
+
+| Component | Points |
+|---|---:|
 | Role fit (FDE highest) | 30 |
 | Eligibility confidence | 25 |
 | Internship / beginner fit | 15 |
 | Skills fit | 15 |
-| Your priority / industry preference | 10 |
+| Employer priority / industry | 10 |
 | Freshness / deadline | 5 |
 
 A missing profile fact lowers the score but never zeroes it. The score is a sorting aid, not a probability of being hired.
 
+![Profile: unset facts and how many postings each one leaves in Needs review (demo mode)](docs/screenshots/demo-profile.png)
+
+## Evaluation
+
+Rule-based matching is only worth trusting once it has been measured. The **Evaluate** tab, and `scripts/eval.js`, implement a small, honest protocol:
+
+- **Ground truth comes only from a person.** You label posting snapshots for role category, eligibility and difficulty. The labeling screen never shows the app's prediction, and a test checks that the labeling data contains none.
+- **Held-out set vs tuning set.** Two disjoint sets are drawn from open postings, stratified by source (never by prediction), each with a recorded seed.
+  - **eval (100 postings):** the reported numbers come only from this set.
+  - **tune (50 postings):** use this one when developing rule changes.
+
+  Sets are frozen once created, so labels stay comparable.
+- **Snapshots.** Each sample stores the exact text that was labeled, so later edits or closures of the live posting don't change the ground truth.
+- **Inspection is recorded.** Viewing individual held-out errors is logged, and the report states it, because tuning rules on those errors would make the held-out numbers optimistic.
+- **Metrics:**
+  - per-class precision, recall and F1, macro averages and accuracy
+  - confusion matrices
+  - one-vs-rest views of the decisions that hide postings ("Not eligible", "Other") or define the default view ("Beginner-friendly", FDE)
+
+**Current status:** the evaluation set (100 postings from 42 employers, seed 20261216) and the tuning set (50 postings, seed 20261217) have been drawn from live data. **No labels exist yet, so there are no accuracy numbers to report.** Once labels exist, `npm run eval -- report eval` writes the report.
+
+## Benchmarks
+
+To reproduce, run `npm run bench`, which runs `scripts/benchmark.js`.
+- Every dataset runs in its own child process against a throwaway copy.
+- The real database is only read, through SQLite `VACUUM INTO`.
+- Synthetic datasets are seeded, clearly labeled (`Synthetic Co NNN`, `synthetic.invalid` URLs), and shaped like real board data.
+- Results go to [`benchmarks/results/`](benchmarks/results/).
+
+Measured on Windows 11 with Node 26.15.0, a Ryzen 7 9800X3D (16 threads) and 66 GB RAM as reported by the OS, at commit `f3cb59c`. Medians are over repeated runs.
+
+| Measurement | Real data | Synthetic 1k | Synthetic 10k | Synthetic 50k |
+|---|---:|---:|---:|---:|
+| Open postings | 520 | 1,000 | 10,000 | 50,000 |
+| Database size | 8.9 MB | 9.1 MB | 89.5 MB | 447.4 MB |
+| First ingest | — | 57 ms | 585 ms | 3.48 s (14.4k/s) |
+| Re-ingest identical payload | 78 ms, 0 changed | 49 ms, 0 changed | 570 ms, 0 changed | 2.44 s, 0 changed |
+| Re-ingest with 1% edited | — | 10 of 10 detected | 100 of 100 detected | 540 of 540 detected |
+| Full analysis, cold | 758 ms (1.46 ms/posting) | 571 ms | 5.45 s | 26.5 s (0.53 ms/posting) |
+| List all, after restart | 7.5 ms | 11 ms | 121 ms | 680 ms |
+| List all, warm | 5.6 ms | 7.8 ms | 85 ms | 522 ms |
+| Text search, warm | 8.0 ms | 7.2 ms | 69 ms | 366 ms |
+| Job detail | 2.5 ms | 1.2 ms | 1.3 ms | 1.4 ms |
+| Peak RSS | 126 MB | 162 MB | 784 MB | 2.8 GB |
+
+**Live scans** of the real 46 boards. Figures come from the `source_runs` measurements, on the same machine over a home connection:
+
+| Scan | Mode | Duration | Requests | Response text | Result |
+|---|---|---:|---:|---:|---|
+| 3 | full content, 1 source at a time | 60.9 s | 46 | 247.0 MB | 17,769 postings read, 518 internships, 309 new |
+| 4 | full content, 3 in parallel | 58.8 s | 46 | 247.0 MB | 518 unchanged, 0 changed, 0 closed |
+| 5 | **incremental Greenhouse**, 3 in parallel | 55.8 s | 47 | **60.1 MB** | 435 stored postings reused, 1 downloaded, 518 unchanged |
+
+What the numbers show:
+- **Scan time is limited by politeness, not by the code.** 37 of the 46 boards are on `boards-api.greenhouse.io`. At one request in flight per host with a 1 s gap, that host alone takes about 40 s. Parallelism only helps the other providers. Incremental fetching cut transfer by 76% but changed scan time little, because the per-host pacing is kept on purpose.
+- **Re-scans are idempotent on real data.** Scans 4 and 5 produced zero spurious changes across 518 postings.
+- **There is plenty of headroom over real use.** The real board set has 520 open internships. At 10k postings, warm list queries stay under 100 ms. At 50k, list queries take 0.5–0.7 s, but a cold analysis takes 26 s and peak memory is 2.8 GB. That is the current scaling limit (see [Limitations](#limitations)).
+
+## Testing
+
+```powershell
+npm test                    # 57 tests, all offline
+npm run check:privacy       # fails if personal data is tracked by git
+node scripts/benchmark.js --no-real --sizes=1000
+```
+
+| Suite | Covers |
+|---|---|
+| `matching.test.js` | Classification, eligibility, difficulty and ranking rules on written postings |
+| `parsing.test.js` | Résumé parsing regressions: exact text lines, skills and education from fictional fixtures (single- and two-column Chromium PDFs, a Type1 PDF, a DOCX with header, split runs and tables, an image-only PDF) |
+| `fuzz.test.js` | 750 seeded corruptions of the résumé fixtures (byte flips, truncation, splices) must fail cleanly and quickly; a 200 MB DOCX zip bomb is refused |
+| `contract.test.js` | Adapter contracts against **recorded real responses** from Greenhouse, Lever and Ashby (`scripts/record-fixtures.js` re-records them to catch format drift); Greenhouse incremental behavior; JSON-LD extraction |
+| `ingest.test.js` | Idempotency, versioning, closed and reopened, outage guard, retries and Retry-After, per-host spacing, bounded concurrency, failure isolation, scan lock, analysis invalidation |
+| `evaluation.test.js` | Hand-checked metric math, reproducible stratified sampling, disjoint frozen sets, snapshots, no prediction leakage, inspection logging |
+| `api.test.js`, `security.test.js` | The real server over HTTP: résumé library, apply flow, exports; Host and CSRF guards; SSRF guard; body limits; read-only demo mode |
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the privacy check, a syntax check and the full suite on Ubuntu and Windows with Node 22.13 and 24, plus a synthetic benchmark smoke run.
+
+## Privacy and security
+
+- **Local by default.**
+  - The server binds to `127.0.0.1`.
+  - It refuses any request whose `Host` header isn't localhost. This DNS-rebinding guard has no override.
+  - Every write needs a custom header (CSRF guard).
+- **Your data stays in `./data`**, which is git-ignored and holds the database, profile and résumés. `npm run check:privacy`, which also runs in CI, fails if a data folder, a database, a profile, or a real-looking e-mail address or phone number is ever tracked.
+- **Only job-board requests leave your machine.** There are no analytics and no AI services, and résumé parsing is local. The uploaded résumé is never modified; your corrections are stored separately.
+- **Pasted URLs can't reach your network.** "Add by URL", career pages and robots.txt fetches:
+  - go only to public `http(s)` addresses
+  - refuse URLs with credentials, unusual ports or local hostnames
+  - check every resolved IP address
+  - follow redirects by hand, re-checking each hop
+  - cap the response size
+- **Untrusted input is bounded.**
+  - JSON bodies are capped at 1 MB; résumé uploads have their own limit.
+  - Decompression is capped at 20 MB per PDF stream or DOCX entry.
+- **Backups contain everything personal**, so the export asks for confirmation first and says so.
+- **Demo mode is read-only.**
+  - It uses a separate data folder with a fictional profile and postings, which the server loads itself at startup.
+  - Every write request is rejected, and no scheduler runs.
+
+## Running it
+
+Requires Node.js 22.13 or newer. There is no `npm install`.
+
+```powershell
+npm start                   # http://127.0.0.1:4317 (or double-click start.cmd)
+npm run demo                # fictional, read-only demo on http://127.0.0.1:4318
+npm run scan                # one scan from the command line, then exit
+node scripts/scan-once.js --concurrency=3 --only=ashby-first-resonance
+npm run eval -- status
+```
+
+On first run:
+1. **Profile:** set graduation, work authorization, citizenship / U.S. person status, clearance eligibility and relocation. Anything left unset shows as *Needs review*, never guessed.
+2. **Resumes:** upload a résumé, then review the extracted skills and education.
+3. Click **Scan now**.
+
+**Scheduled scans.** Set *Sources → Scanning schedule and pace*, for example every 24 hours.
+- Scheduled scans run **only while the app is running**.
+- If a scan came due while the app was closed, one runs about a minute after the app next starts.
+- To scan while the app is closed, create a Windows Task Scheduler task that runs `node scripts\scan-once.js` in this folder. The CLI and the app share a lock, so they never scan at the same time.
+
 ## Sources
 
-The list is in `data/sources.json`, created from [`config/sources.sample.json`](config/sources.sample.json) on first run. Edit it in the **Sources** tab:
+The enabled boards are listed in [`config/sources.sample.json`](config/sources.sample.json). Each one answered its public API on 2026-12-16.
+- **Defense, aerospace, manufacturing:** Palantir, Anduril, Saronic, SpaceX, Vannevar Labs, Epirus, Rocket Lab, Astranis, Relativity Space, Divergent, Formlabs, First Resonance
+- **AI and data platforms:** Scale AI, Anthropic, OpenAI, Sierra, Databricks, Snowflake, ClickHouse, Fivetran, MongoDB, Datadog
+- **Software:** Cloudflare, Samsara, Notion, Figma, Asana, Verkada, Lyft, Pinterest, Roblox
+- **Quant and finance:** Jane Street, Hudson River Trading, IMC, Jump Trading, Optiver, DRW, Akuna, Virtu, Point72, Robinhood, Coinbase, Stripe, Affirm, Brex, Ramp
 
-| type | token | API |
-|---|---|---|
-| `greenhouse` | board name from `boards.greenhouse.io/<token>` | [Greenhouse Job Board API](https://developers.greenhouse.io/job-board.html) |
-| `lever` | site from `jobs.lever.co/<token>` | [Lever Postings API](https://github.com/lever/postings-api) |
-| `ashby` | board from `jobs.ashbyhq.com/<token>` | [Ashby Posting API](https://developers.ashbyhq.com/docs/public-job-posting-api) |
-| `careerpage` | an employer careers URL | schema.org `JobPosting` JSON-LD; robots.txt is checked first |
-| `usajobs` | (optional) | [USAJOBS Search API](https://developer.usajobs.gov/); set `USAJOBS_API_KEY` and `USAJOBS_USER_AGENT` in `.env` (see `.env.example`), then enable the source |
+Probed but not added: Two Sigma, Citadel, SIG, Applied Intuition, Skydio, Zipline, Hadrian and others. They had no board under a guessable name, an empty board, or the board belonged to a different company.
 
-The seeded sources were verified working in December 2026:
-- **Defense:** Anduril, Palantir, Saronic, SpaceX
-- **AI:** Scale AI, Anthropic, OpenAI, Sierra, Databricks
-- **Finance:** IMC, Robinhood, Coinbase, Stripe, Brex, Ramp
+**First Resonance** (Ashby board `first-resonance`) is included. Its *Forward Deployed Engineering Intern (Summer 2027)* posting is detected and classified as FDE, and a contract test checks this against the recorded response.
 
-You can also add a single posting under **Sources → Add a posting manually**. Paste a Greenhouse, Lever or Ashby link (read through the official API), or any page that robots.txt allows and that has structured job data. Otherwise, type the details yourself.
+## Limitations
 
-### Source limitations and scan frequency
-
-- Only internship-like titles are kept: intern, internship, co-op, student, apprentice, fellowship and similar (configurable). Full-time roles are skipped.
-- Coverage is limited to employers you add. Many large defense primes (Lockheed, Northrop, RTX…) and banks run Workday or Taleo portals without a permitted public API. Add those postings manually.
-- A posting that disappears from its board is marked **closed** on the next successful scan and kept in history. A failed scan never closes anything.
-- Duplicates are merged on employer + normalized title + location, canonical URL, or requisition ID. The employer's own posting is kept as the canonical record.
-- Requests run one source at a time with a 1.5 s pause between sources (`requestIntervalMs`). Each board is a single API call.
-- **Frequency:** once a day is plenty. Set **Profile → Scanning → every 24 hours**; scheduled scans run while the app is open. For scans when the app is closed, point Windows Task Scheduler at `node scripts\scan-once.js` in this folder.
-- Text-based eligibility and difficulty extraction is heuristic. Always read the quoted evidence and the original posting.
-- PDF résumé parsing is local and best-effort. It reads most Word, Google Docs and LaTeX exports, but not scanned images. Use "Extra skills" or the Profile experience section to fill gaps.
-
-## Privacy & data
-
-- Data folder: `./data` (change with `DATA_DIR` in `.env`). It holds `finder.sqlite`, `profile.json`, `sources.json` and `resumes/`. It is git-ignored.
-- Résumé files are stored as uploaded and never modified. You can delete any version in the Resumes tab; this removes the file.
-- Answers typed in the apply screen are **not** stored unless you turn on *Profile → Application helper → Store answers*. Passwords are never asked for or stored.
-- The server rejects requests whose Host isn't localhost (protects against DNS rebinding). It also requires a custom header on every write (blocks cross-site requests).
-
-## Demo mode (for a future portfolio showcase)
-
-`start-demo.cmd` / `npm run demo` runs on port 4318 with a separate `data-demo/` folder. It uses fictional postings ([`demo/sample-postings.json`](demo/sample-postings.json)) and a fictional profile ([`config/profile.demo.json`](config/profile.demo.json)). Résumé upload, tailoring and application tracking are disabled. The demo never reads `./data`.
-
-Before any public version:
-- Keep the demo data separate from personal data.
-- Keep deployment settings in environment variables (`HOST`, `PORT`, `DATA_DIR`).
-- Add authentication and per-user storage before a hosted version ever handles real résumés.
+- **No accuracy numbers yet.** The evaluation pipeline is complete and tested, but the 100 held-out postings haven't been labeled. Until they are, matching quality is unmeasured.
+- **Rules have rule-shaped recall.** Unusual phrasing can be missed, for example a clearance requirement mentioned only in a benefits paragraph. The *Needs review* label and the quotes are the safety net, not a guarantee.
+- **Coverage is limited to public ATS boards.** Workday, Taleo and iCIMS portals, used by most defense primes and banks, aren't supported. Postings from them have to be added manually.
+- **Résumé extraction is heuristic.**
+  - Text PDFs from Word, Google Docs, Chromium and LaTeX work, and so does DOCX.
+  - Scanned, image-only PDFs yield no text, and the app says so.
+  - Unusual font encodings may produce garbled words. This is why the review step exists.
+- **There is a scale ceiling.** At 50k postings, a cold analysis takes 26 s and peaks near 2.8 GB RSS, because analysis results are held in memory for fast listing. That's fine for one person's search (hundreds of postings) but not designed for a multi-user service.
+- **The SSRF guard has a known gap.** A DNS server that answers differently between the check and the fetch (DNS rebinding) could still redirect a request. The exposure is limited because the app only fetches URLs you paste yourself.
+- **CI is defined but has never run**, because the repository hasn't been pushed.
+- **It is single-user and local only.** There is no authentication, so don't expose it to a network. A hosted version would need accounts, per-user storage and a new threat model.
 
 ## Project layout
 
 ```
-server.js                  local HTTP server + JSON API (127.0.0.1)
-src/config.js              env, paths, profile/sources/taxonomy files
-src/db.js                  SQLite schema (node:sqlite)
-src/model.js               normalized job model, dedupe keys
-src/adapters/              greenhouse, lever, ashby, careerpage, usajobs, manual, demo, robots
-src/scan.js                scan orchestration, dedupe, closed detection, scheduler
-src/match/                 classify, eligibility, difficulty, rank
-src/analyze.js             pipeline, filters, saved views
-src/resumes.js, extract.js résumé library, local PDF/DOCX text extraction
-src/tracker.js             tracker + guided application flow
-src/exporters.js           CSV + backup zip
-public/                    UI (vanilla JS, no build step)
-config/                    taxonomy + sample profile/sources (no secrets)
-demo/                      fictional postings
-test/                      node:test suites
+server.js                   local HTTP server + JSON API (127.0.0.1)
+src/config.js               env, paths, profile/sources/taxonomy files
+src/db.js                   SQLite schema + versioned migrations
+src/util.js, netguard.js    polite HTTP (per-host gate, retries), SSRF guard
+src/adapters/               greenhouse (incremental), lever, ashby, careerpage, usajobs, manual, demo, robots
+src/scan.js, history.js     scan pipeline, upserts, history/diffs, scheduler, lock
+src/match/                  classify, eligibility, difficulty, rank
+src/analyze.js              stored analysis, filters, saved views
+src/evaluation.js           sampling, labels, metrics, reports
+src/resumes.js, extract.js, education.js   résumé library, PDF/DOCX extraction, review
+src/tracker.js, exporters.js               tracker, guided apply, CSV/backup
+public/                     UI (vanilla JS)
+scripts/                    scan-once, eval, benchmark, synthetic, record-fixtures, check-privacy
+config/                     taxonomy + sample/demo profile and sources (no personal data)
+test/                       node:test suites + fictional fixtures
+docs/screenshots/           demo-mode screenshots (fictional data)
 ```
