@@ -1,0 +1,674 @@
+{
+  "_note": "Title synonyms, skills and majors used by matching. Edit freely; no code changes needed. Phrases match case-insensitively on word boundaries.",
+  "internshipMarkers": [
+    "intern",
+    "internship",
+    "co-op",
+    "coop",
+    "co op",
+    "summer analyst",
+    "summer associate",
+    "student",
+    "apprentice",
+    "university program",
+    "early career program",
+    "fellowship"
+  ],
+  "roleCategories": {
+    "fde": {
+      "label": "FDE / FDSE",
+      "roleFit": 1,
+      "titles": [
+        "forward deployed engineer",
+        "forward deployed software engineer",
+        "forward deployed data engineer",
+        "forward deployed",
+        "deployment strategist",
+        "deployed engineer",
+        "field engineer",
+        "solutions engineer",
+        "solution engineer",
+        "customer engineer",
+        "technical solutions engineer",
+        "implementation engineer",
+        "product engineer",
+        "deployment engineer",
+        "solutions architect",
+        "customer success engineer",
+        "integration engineer"
+      ]
+    },
+    "swe": {
+      "label": "Software / systems",
+      "roleFit": 0.75,
+      "titles": [
+        "software engineer",
+        "software engineering",
+        "software developer",
+        "software development",
+        "backend",
+        "back end",
+        "back-end",
+        "full stack",
+        "full-stack",
+        "fullstack",
+        "frontend",
+        "front end",
+        "platform engineer",
+        "systems software",
+        "embedded software",
+        "devops",
+        "cloud engineer",
+        "site reliability",
+        "sre",
+        "infrastructure engineer",
+        "automation engineer",
+        "test automation",
+        "sdet",
+        "security engineer",
+        "mobile engineer",
+        "ios engineer",
+        "android engineer",
+        "developer",
+        "software test",
+        "firmware",
+        "information technology",
+        "it intern",
+        "embedded"
+      ]
+    },
+    "data": {
+      "label": "Data / analytics",
+      "roleFit": 0.7,
+      "titles": [
+        "data engineer",
+        "data engineering",
+        "data science",
+        "data scientist",
+        "data analyst",
+        "data analytics",
+        "business intelligence",
+        "analytics engineer",
+        "machine learning",
+        "ml engineer",
+        "applied ai",
+        "ai engineer",
+        "decision science",
+        "research engineer",
+        "deep learning",
+        "computer vision",
+        "nlp",
+        "analytics",
+        "data quality",
+        "data operations"
+      ]
+    },
+    "quant": {
+      "label": "Quant / finance tech",
+      "roleFit": 0.68,
+      "titles": [
+        "quantitative",
+        "quant",
+        "trading systems",
+        "trader",
+        "trading",
+        "financial engineering",
+        "risk analyst",
+        "risk",
+        "fraud",
+        "strategist",
+        "algorithmic"
+      ]
+    },
+    "systems": {
+      "label": "Systems / modeling / OR",
+      "roleFit": 0.62,
+      "titles": [
+        "systems engineer",
+        "systems engineering",
+        "modeling and simulation",
+        "modeling & simulation",
+        "simulation",
+        "operations research",
+        "mission analyst",
+        "mission engineer",
+        "data analyst",
+        "technical program manager",
+        "program manager",
+        "autonomy",
+        "robotics",
+        "guidance navigation",
+        "gnc",
+        "perception",
+        "mission operations"
+      ]
+    },
+    "finops": {
+      "label": "Finance ops / analyst",
+      "roleFit": 0.35,
+      "requiresQuantEvidence": true,
+      "titles": [
+        "financial analyst",
+        "finance intern",
+        "accounting",
+        "fp&a",
+        "treasury",
+        "operations analyst",
+        "business analyst",
+        "investment banking",
+        "strategy & operations",
+        "strategy and operations"
+      ]
+    }
+  },
+  "industries": {
+    "defense": {
+      "label": "Defense / aerospace / gov",
+      "keywords": [
+        "defense",
+        "department of defense",
+        "dod",
+        "national security",
+        "aerospace",
+        "mission",
+        "warfighter",
+        "government",
+        "intelligence community",
+        "autonomy",
+        "space",
+        "satellite",
+        "missile"
+      ]
+    },
+    "finance": {
+      "label": "Finance",
+      "keywords": [
+        "trading",
+        "market maker",
+        "hedge fund",
+        "bank",
+        "banking",
+        "fintech",
+        "payments",
+        "brokerage",
+        "asset management",
+        "crypto",
+        "financial services"
+      ]
+    },
+    "ai": {
+      "label": "AI / data platforms",
+      "keywords": [
+        "machine learning",
+        "large language model",
+        "llm",
+        "artificial intelligence",
+        "data platform"
+      ]
+    },
+    "tech": {
+      "label": "Tech",
+      "keywords": []
+    }
+  },
+  "quantEvidence": [
+    "sql",
+    "python",
+    "data analysis",
+    "statistics",
+    "statistical",
+    "quantitative",
+    "modeling",
+    "programming",
+    "computer science",
+    "mathematics",
+    "math",
+    "analytics",
+    "automation",
+    "excel vba",
+    "tableau"
+  ],
+  "majors": {
+    "accepted": {
+      "Computer Science": [
+        "computer science",
+        "cs",
+        "comp sci"
+      ],
+      "Computer Engineering": [
+        "computer engineering"
+      ],
+      "Software Engineering": [
+        "software engineering"
+      ],
+      "Electrical Engineering": [
+        "electrical engineering",
+        "ee",
+        "electrical and computer engineering",
+        "ece"
+      ],
+      "Mathematics": [
+        "mathematics",
+        "math",
+        "applied mathematics",
+        "applied math"
+      ],
+      "Statistics": [
+        "statistics",
+        "statistical science"
+      ],
+      "Data Science": [
+        "data science"
+      ],
+      "Physics": [
+        "physics"
+      ],
+      "Information Systems": [
+        "information systems",
+        "information technology",
+        "informatics"
+      ],
+      "Operations Research": [
+        "operations research"
+      ],
+      "Engineering (general)": [
+        "engineering"
+      ]
+    },
+    "broad": [
+      "related field",
+      "related technical field",
+      "related discipline",
+      "quantitative field",
+      "quantitative discipline",
+      "technical field",
+      "technical discipline",
+      "stem",
+      "equivalent practical experience",
+      "equivalent experience",
+      "or equivalent"
+    ],
+    "other": [
+      "mechanical engineering",
+      "aerospace engineering",
+      "chemical engineering",
+      "civil engineering",
+      "industrial engineering",
+      "materials science",
+      "biomedical engineering",
+      "nuclear engineering",
+      "accounting",
+      "finance",
+      "economics",
+      "business administration",
+      "marketing",
+      "nursing",
+      "biology",
+      "chemistry",
+      "law",
+      "journalism",
+      "communications",
+      "psychology",
+      "supply chain",
+      "human resources",
+      "graphic design",
+      "architecture"
+    ]
+  },
+  "skills": {
+    "Python": [
+      "python"
+    ],
+    "Java": [
+      "java"
+    ],
+    "C++": [
+      "c++",
+      "cpp"
+    ],
+    "C": [
+      "c programming",
+      "c/c++",
+      "c and c++",
+      "c, c++"
+    ],
+    "C#": [
+      "c#",
+      ".net"
+    ],
+    "Go": [
+      "golang",
+      "go programming"
+    ],
+    "Rust": [
+      "rust"
+    ],
+    "JavaScript": [
+      "javascript",
+      "node.js",
+      "nodejs"
+    ],
+    "TypeScript": [
+      "typescript"
+    ],
+    "React": [
+      "react",
+      "react.js",
+      "reactjs"
+    ],
+    "Next.js": [
+      "next.js",
+      "nextjs"
+    ],
+    "HTML/CSS": [
+      "html",
+      "css"
+    ],
+    "SQL": [
+      "sql",
+      "mysql",
+      "sqlite",
+      "t-sql"
+    ],
+    "PostgreSQL": [
+      "postgresql",
+      "postgres"
+    ],
+    "NoSQL": [
+      "mongodb",
+      "dynamodb",
+      "nosql",
+      "cassandra",
+      "redis"
+    ],
+    "Linux": [
+      "linux",
+      "unix",
+      "bash",
+      "shell scripting"
+    ],
+    "Git": [
+      "git",
+      "github",
+      "version control"
+    ],
+    "Docker": [
+      "docker",
+      "containers",
+      "containerization"
+    ],
+    "Kubernetes": [
+      "kubernetes",
+      "k8s"
+    ],
+    "AWS": [
+      "aws",
+      "amazon web services"
+    ],
+    "GCP": [
+      "gcp",
+      "google cloud"
+    ],
+    "Azure": [
+      "azure"
+    ],
+    "REST APIs": [
+      "restful",
+      "rest api",
+      "rest apis",
+      "api",
+      "apis",
+      "graphql"
+    ],
+    "Spark": [
+      "spark",
+      "pyspark"
+    ],
+    "Pandas": [
+      "pandas",
+      "numpy"
+    ],
+    "Machine Learning": [
+      "machine learning",
+      "ml",
+      "scikit-learn",
+      "sklearn"
+    ],
+    "Deep Learning": [
+      "pytorch",
+      "tensorflow",
+      "deep learning",
+      "jax"
+    ],
+    "LLMs": [
+      "llm",
+      "llms",
+      "large language model",
+      "prompt engineering",
+      "rag"
+    ],
+    "Statistics": [
+      "statistics",
+      "statistical",
+      "probability"
+    ],
+    "Data Visualization": [
+      "tableau",
+      "power bi",
+      "data visualization",
+      "looker"
+    ],
+    "Excel": [
+      "excel",
+      "spreadsheets"
+    ],
+    "MATLAB": [
+      "matlab",
+      "simulink"
+    ],
+    "R": [
+      "r programming",
+      "rstudio",
+      "tidyverse",
+      "r/python",
+      "python/r"
+    ],
+    "Algorithms": [
+      "algorithms",
+      "data structures"
+    ],
+    "Distributed Systems": [
+      "distributed systems"
+    ],
+    "Networking": [
+      "networking",
+      "tcp/ip"
+    ],
+    "Security": [
+      "cybersecurity",
+      "application security",
+      "network security",
+      "security engineering"
+    ],
+    "Embedded": [
+      "embedded",
+      "firmware",
+      "rtos",
+      "microcontroller"
+    ],
+    "ROS": [
+      "ros",
+      "robot operating system"
+    ],
+    "Communication": [
+      "communication skills",
+      "customer-facing",
+      "customer facing",
+      "client-facing",
+      "stakeholders",
+      "presenting"
+    ],
+    "Debugging": [
+      "debugging",
+      "troubleshooting"
+    ]
+  },
+  "adjacentSkills": {
+    "Java": [
+      "C#",
+      "C++",
+      "Go",
+      "Python"
+    ],
+    "C#": [
+      "Java",
+      "C++"
+    ],
+    "C++": [
+      "C",
+      "Java",
+      "Rust"
+    ],
+    "C": [
+      "C++"
+    ],
+    "Go": [
+      "Java",
+      "Python",
+      "Rust"
+    ],
+    "Rust": [
+      "C++",
+      "Go"
+    ],
+    "TypeScript": [
+      "JavaScript"
+    ],
+    "JavaScript": [
+      "TypeScript"
+    ],
+    "React": [
+      "Next.js",
+      "JavaScript",
+      "TypeScript"
+    ],
+    "Next.js": [
+      "React"
+    ],
+    "PostgreSQL": [
+      "SQL"
+    ],
+    "SQL": [
+      "PostgreSQL"
+    ],
+    "NoSQL": [
+      "SQL"
+    ],
+    "AWS": [
+      "GCP",
+      "Azure"
+    ],
+    "GCP": [
+      "AWS",
+      "Azure"
+    ],
+    "Azure": [
+      "AWS",
+      "GCP"
+    ],
+    "Kubernetes": [
+      "Docker"
+    ],
+    "Spark": [
+      "Pandas",
+      "SQL"
+    ],
+    "Pandas": [
+      "Python"
+    ],
+    "Deep Learning": [
+      "Machine Learning",
+      "Python"
+    ],
+    "Machine Learning": [
+      "Python",
+      "Statistics"
+    ],
+    "MATLAB": [
+      "Python"
+    ],
+    "R": [
+      "Python",
+      "Statistics"
+    ],
+    "Data Visualization": [
+      "Excel",
+      "Pandas"
+    ]
+  },
+  "learnableSkills": [
+    "Git",
+    "Linux",
+    "Docker",
+    "REST APIs",
+    "Excel",
+    "Data Visualization",
+    "Communication",
+    "Debugging",
+    "SQL",
+    "Pandas",
+    "HTML/CSS"
+  ],
+  "hardwareTitleWords": [
+    "electrical",
+    "mechanical",
+    "optical",
+    "optics",
+    "flight",
+    "structures",
+    "structural",
+    "propulsion",
+    "manufacturing",
+    "hardware",
+    "rf",
+    "antenna",
+    "thermal",
+    "materials",
+    "civil",
+    "industrial",
+    "chemical",
+    "reliability",
+    "payload",
+    "avionics",
+    "test & evaluation",
+    "test and evaluation",
+    "technician",
+    "fabrication",
+    "naval",
+    "low observables",
+    "integration & test",
+    "integration and test",
+    "silicon",
+    "asic",
+    "fpga",
+    "analog",
+    "pcb",
+    "power electronics"
+  ],
+  "hardwareSoftwareWords": [
+    "software",
+    "firmware",
+    "embedded software",
+    "data",
+    "machine learning",
+    "ml",
+    "computer",
+    "cloud",
+    "devops",
+    "security",
+    "autonomy",
+    "perception",
+    "simulation",
+    "gnc"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "internship-finder",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server.js"],
+      "port": 4317
+    },
+    {
+      "name": "internship-finder-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server.js", "--demo"],
+      "port": 4318
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "internship-finder",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal, local-only internship finder: public ATS feeds, explainable eligibility and ranking, resume library, tracker.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node server.js --demo",
+    "scan": "node scripts/scan-once.js",
+    "test": "node --test test/"
+  }
+}

@@ -1,0 +1,7 @@
+# Personal data: never commit or publish
+/data/
+/data-demo/
+/backups/
+.env
+*.log
+node_modules/

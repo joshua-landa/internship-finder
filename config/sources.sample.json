@@ -1,0 +1,22 @@
+{
+  "_note": "Copied to data/sources.json on first run; edit there or in the Sources tab. type: greenhouse | lever | ashby | careerpage | usajobs. token = the board name in the employer's public job-board URL. priority 0-1 boosts ranking. industries tag the employer for filters.",
+  "requestIntervalMs": 1500,
+  "sources": [
+    { "id": "gh-anduril", "type": "greenhouse", "token": "andurilindustries", "company": "Anduril", "industries": ["defense"], "priority": 1, "enabled": true },
+    { "id": "lever-palantir", "type": "lever", "token": "palantir", "company": "Palantir", "industries": ["defense", "ai"], "priority": 1, "enabled": true },
+    { "id": "ashby-saronic", "type": "ashby", "token": "saronic", "company": "Saronic", "industries": ["defense"], "priority": 0.8, "enabled": true },
+    { "id": "gh-spacex", "type": "greenhouse", "token": "spacex", "company": "SpaceX", "industries": ["defense"], "priority": 0.8, "enabled": true },
+    { "id": "gh-scaleai", "type": "greenhouse", "token": "scaleai", "company": "Scale AI", "industries": ["ai", "defense"], "priority": 0.9, "enabled": true },
+    { "id": "gh-anthropic", "type": "greenhouse", "token": "anthropic", "company": "Anthropic", "industries": ["ai"], "priority": 0.8, "enabled": true },
+    { "id": "ashby-openai", "type": "ashby", "token": "openai", "company": "OpenAI", "industries": ["ai"], "priority": 0.7, "enabled": true },
+    { "id": "ashby-sierra", "type": "ashby", "token": "sierra", "company": "Sierra", "industries": ["ai"], "priority": 0.7, "enabled": true },
+    { "id": "gh-databricks", "type": "greenhouse", "token": "databricks", "company": "Databricks", "industries": ["ai", "tech"], "priority": 0.7, "enabled": true },
+    { "id": "gh-imc", "type": "greenhouse", "token": "imc", "company": "IMC Trading", "industries": ["finance"], "priority": 0.8, "enabled": true },
+    { "id": "gh-robinhood", "type": "greenhouse", "token": "robinhood", "company": "Robinhood", "industries": ["finance"], "priority": 0.7, "enabled": true },
+    { "id": "gh-coinbase", "type": "greenhouse", "token": "coinbase", "company": "Coinbase", "industries": ["finance"], "priority": 0.6, "enabled": true },
+    { "id": "gh-stripe", "type": "greenhouse", "token": "stripe", "company": "Stripe", "industries": ["finance", "tech"], "priority": 0.7, "enabled": true },
+    { "id": "gh-brex", "type": "greenhouse", "token": "brex", "company": "Brex", "industries": ["finance"], "priority": 0.6, "enabled": true },
+    { "id": "ashby-ramp", "type": "ashby", "token": "ramp", "company": "Ramp", "industries": ["finance"], "priority": 0.7, "enabled": true },
+    { "id": "usajobs", "type": "usajobs", "token": "intern", "company": "USAJOBS (federal)", "industries": ["defense"], "priority": 0.6, "enabled": false, "options": { "keyword": "student trainee computer science", "hiringPath": "student" } }
+  ]
+}

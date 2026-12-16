@@ -1,0 +1,110 @@
+{
+  "_note": "Fictional postings for demo mode and tests. Companies and URLs are invented (example.com).",
+  "postings": [
+    {
+      "externalId": "demo-fde-1",
+      "company": "Northwind Analytics",
+      "title": "Forward Deployed Software Engineer Intern (Summer 2027)",
+      "location": "New York, NY",
+      "employmentType": "Internship",
+      "department": "Deployment",
+      "postedAt": "2026-12-10T00:00:00Z",
+      "postingUrl": "https://careers.example.com/northwind/fde-intern",
+      "applyUrl": "https://careers.example.com/northwind/fde-intern/apply",
+      "description": "About the role\nYou will work directly with customers to deploy our data platform and build software that solves their problems.\nWhat you'll do\n• Build integrations and data pipelines with customers\n• Debug production issues with customer engineers\nBasic qualifications\n• Currently pursuing a Bachelor's degree in Computer Science, Mathematics, or a related field\n• Experience with Python and SQL from coursework or class projects\n• Strong communication skills and comfort in customer-facing settings\nPreferred qualifications\n• Familiarity with Docker or AWS is a plus\n• Prior internship experience is a plus",
+      "board": "main"
+    },
+    {
+      "externalId": "demo-swe-1",
+      "company": "Northwind Analytics",
+      "title": "Software Engineer Intern (Summer 2027)",
+      "location": "New York, NY",
+      "employmentType": "Internship",
+      "department": "Engineering",
+      "postedAt": "2026-12-10T00:00:00Z",
+      "postingUrl": "https://careers.example.com/northwind/swe-intern",
+      "applyUrl": "https://careers.example.com/northwind/swe-intern/apply",
+      "description": "About the role\nYou will build product features on our data platform.\nWhat you'll do\n• Build services and data pipelines\n• Debug production issues with senior engineers\nBasic qualifications\n• Currently pursuing a Bachelor's degree in Computer Science, Mathematics, or a related field\n• Experience with Python and SQL from coursework or class projects\n• Strong communication skills\nPreferred qualifications\n• Familiarity with Docker or AWS is a plus\n• Prior internship experience is a plus",
+      "board": "main"
+    },
+    {
+      "externalId": "demo-def-1",
+      "company": "Cobalt Defense Systems",
+      "title": "Modeling & Simulation Intern",
+      "location": "Huntsville, AL",
+      "employmentType": "Internship",
+      "department": "Mission Systems",
+      "postedAt": "2026-12-01T00:00:00Z",
+      "closeDate": "2026-12-24T00:00:00Z",
+      "postingUrl": "https://careers.example.com/cobalt/mands-intern",
+      "applyUrl": "https://careers.example.com/cobalt/mands-intern/apply",
+      "description": "Cobalt builds autonomy and mission software for the Department of Defense and national security customers.\nResponsibilities\n• Develop simulation models of autonomous aerospace systems\n• Analyze test data and present results\nRequired qualifications\n• Pursuing a BS in Computer Science, Mathematics, Physics, or Aerospace Engineering\n• Coursework in probability or statistics\n• Programming experience in Python or MATLAB\n• Must be a U.S. citizen and able to obtain a security clearance\n• This position requires access to export-controlled information (ITAR)\nPreferred qualifications\n• Experience with C++\n• Minimum 3.0 GPA preferred\nEqual opportunity employer: all qualified applicants will receive consideration without regard to race, citizenship status, or national origin.",
+      "board": "main"
+    },
+    {
+      "externalId": "demo-fin-1",
+      "company": "Harbor Point Trading",
+      "title": "Quantitative Data Analyst Intern",
+      "location": "Chicago, IL",
+      "employmentType": "Internship",
+      "department": "Research",
+      "postedAt": "2026-11-20T00:00:00Z",
+      "postingUrl": "https://careers.example.com/harbor/quant-data-intern",
+      "applyUrl": "https://careers.example.com/harbor/quant-data-intern/apply",
+      "description": "Harbor Point is a proprietary trading firm and market maker.\nWhat you'll do\n• Clean and analyze large market datasets\n• Build dashboards and statistical models\nWhat we're looking for\n• Undergraduate students majoring in Computer Science, Statistics, Mathematics, or another quantitative discipline\n• Graduating between December 2027 and June 2028\n• Proficiency in Python (pandas) and SQL\n• Solid understanding of probability and statistics\nNice to have\n• Experience with Spark\n• Previous internship in finance\nWe are unable to sponsor visas for this role.",
+      "board": "main"
+    },
+    {
+      "externalId": "demo-mismatch-1",
+      "company": "Ridgeline Aerostructures",
+      "title": "Structures Engineering Intern",
+      "location": "Wichita, KS",
+      "employmentType": "Internship",
+      "department": "Engineering",
+      "postedAt": "2026-12-05T00:00:00Z",
+      "postingUrl": "https://careers.example.com/ridgeline/structures-intern",
+      "applyUrl": "https://careers.example.com/ridgeline/structures-intern/apply",
+      "description": "Support stress analysis for aircraft components on our defense and aerospace programs.\nRequirements\n• Currently pursuing a Bachelor's degree in Mechanical Engineering or Aerospace Engineering\n• Coursework in statics and strength of materials\n• Familiarity with CAD tools\nPreferred\n• Experience with finite element analysis",
+      "board": "main"
+    },
+    {
+      "externalId": "demo-exp-1",
+      "company": "Lumen Cloud",
+      "title": "Platform Engineering Intern, Kubernetes",
+      "location": "Remote - US",
+      "employmentType": "Internship",
+      "department": "Infrastructure",
+      "postedAt": "2026-10-01T00:00:00Z",
+      "postingUrl": "https://careers.example.com/lumen/platform-intern",
+      "applyUrl": "https://careers.example.com/lumen/platform-intern/apply",
+      "description": "Minimum qualifications\n• 3+ years of professional software engineering experience\n• Deep expertise in Kubernetes and Go\n• Experience operating distributed systems in production\nPreferred qualifications\n• Contributions to CNCF projects",
+      "board": "main"
+    },
+    {
+      "externalId": "demo-data-1",
+      "company": "Meridian Health Data",
+      "title": "Data Science Intern",
+      "location": "Los Angeles, CA",
+      "employmentType": "Internship",
+      "department": "Analytics",
+      "postedAt": "2026-12-12T00:00:00Z",
+      "postingUrl": "https://careers.example.com/meridian/ds-intern",
+      "applyUrl": "https://careers.example.com/meridian/ds-intern/apply",
+      "description": "What you'll do\n• Build models that predict patient no-shows\nYou have\n• Pursuing a degree in a STEM field\n• Experience with Python and machine learning from class projects or personal projects\n• Familiarity with SQL\n• Willingness to learn our tools\nMust be authorized to work in the United States.",
+      "board": "main"
+    },
+    {
+      "externalId": "demo-dup-1",
+      "company": "Northwind Analytics",
+      "title": "Forward Deployed Software Engineer Intern (Summer 2027)",
+      "location": "New York, NY",
+      "employmentType": "Internship",
+      "department": "Deployment",
+      "postedAt": "2026-12-10T00:00:00Z",
+      "postingUrl": "https://careers.example.com/northwind/fde-intern?utm_source=board",
+      "applyUrl": "https://careers.example.com/northwind/fde-intern/apply",
+      "description": "Duplicate cross-post of the FDE internship.",
+      "board": "aggregator"
+    }
+  ]
+}

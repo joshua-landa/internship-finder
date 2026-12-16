@@ -1,0 +1,131 @@
+// Local SQLite storage (Node's built-in node:sqlite). One file in DATA_DIR.
+import { DatabaseSync } from 'node:sqlite';
+import { DB_PATH } from './config.js';
+
+let db;
+export function getDb(file = DB_PATH) {
+  if (db) return db;
+  db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  migrate(db);
+  return db;
+}
+
+// For tests: open a fresh database (e.g. ':memory:').
+export function openDb(file) {
+  db = new DatabaseSync(file);
+  db.exec('PRAGMA foreign_keys = ON;');
+  migrate(db);
+  return db;
+}
+
+function migrate(d) {
+  d.exec(`
+  CREATE TABLE IF NOT EXISTS jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_id TEXT NOT NULL,
+    source_type TEXT NOT NULL,
+    external_id TEXT NOT NULL,
+    company TEXT NOT NULL,
+    title TEXT NOT NULL,
+    location TEXT,
+    remote TEXT,
+    employment_type TEXT,
+    department TEXT,
+    description TEXT,
+    posted_at TEXT,
+    updated_at TEXT,
+    close_date TEXT,
+    pay TEXT,
+    posting_url TEXT,
+    apply_url TEXT,
+    requisition_id TEXT,
+    dedupe_key TEXT,
+    canonical_url TEXT,
+    manual INTEGER DEFAULT 0,
+    industries TEXT DEFAULT '[]',
+    source_priority REAL DEFAULT 0.5,
+    alt_sources TEXT DEFAULT '[]',
+    date_found TEXT NOT NULL,
+    fetched_at TEXT NOT NULL,
+    last_seen TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    closed_at TEXT,
+    content_hash TEXT,
+    UNIQUE (source_id, external_id)
+  );
+  CREATE INDEX IF NOT EXISTS jobs_dedupe ON jobs(dedupe_key);
+  CREATE INDEX IF NOT EXISTS jobs_status ON jobs(status);
+
+  CREATE TABLE IF NOT EXISTS tracker (
+    job_id INTEGER PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
+    status TEXT,
+    notes TEXT DEFAULT '',
+    applied_date TEXT,
+    resume_id INTEGER,
+    prepared TEXT DEFAULT '{}',
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS resumes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    filename TEXT NOT NULL,
+    stored_name TEXT NOT NULL,
+    mime TEXT,
+    size INTEGER,
+    uploaded_at TEXT NOT NULL,
+    tags TEXT DEFAULT '[]',
+    text TEXT DEFAULT '',
+    extracted_skills TEXT DEFAULT '[]',
+    extra_skills TEXT DEFAULT '[]',
+    notes TEXT DEFAULT '',
+    parent_id INTEGER,
+    parse_note TEXT DEFAULT ''
+  );
+
+  CREATE TABLE IF NOT EXISTS resume_defaults (
+    role_category TEXT NOT NULL,
+    industry TEXT NOT NULL,
+    resume_id INTEGER NOT NULL REFERENCES resumes(id) ON DELETE CASCADE,
+    PRIMARY KEY (role_category, industry)
+  );
+
+  CREATE TABLE IF NOT EXISTS source_status (
+    source_id TEXT PRIMARY KEY,
+    last_attempt_at TEXT,
+    last_success_at TEXT,
+    last_error TEXT,
+    last_count INTEGER,
+    last_new INTEGER,
+    last_closed INTEGER
+  );
+
+  CREATE TABLE IF NOT EXISTS scans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_at TEXT NOT NULL,
+    finished_at TEXT,
+    trigger TEXT,
+    summary TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS saved_views (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    filters TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id INTEGER,
+    at TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    detail TEXT DEFAULT '{}'
+  );
+  `);
+}
+
+export const now = () => new Date().toISOString();
+export const parseJson = (s, fallback) => {
+  try { return s ? JSON.parse(s) : fallback; } catch { return fallback; }
+};

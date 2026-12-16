@@ -1,0 +1,30 @@
+{
+  "_note": "Demo mode only: one fictional source.",
+  "requestIntervalMs": 500,
+  "sources": [
+    {
+      "id": "demo",
+      "type": "demo",
+      "token": "demo/sample-postings.json",
+      "company": "Demo employer boards",
+      "industries": [],
+      "priority": 0.7,
+      "enabled": true,
+      "options": {
+        "board": "main"
+      }
+    },
+    {
+      "id": "demo-aggregator",
+      "type": "demo",
+      "token": "demo/sample-postings.json",
+      "company": "Demo cross-post board",
+      "industries": [],
+      "priority": 0.5,
+      "enabled": true,
+      "options": {
+        "board": "aggregator"
+      }
+    }
+  ]
+}
