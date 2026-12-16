@@ -12,6 +12,7 @@ import { toCsv, JOB_COLUMNS, TRACKER_COLUMNS, backupZip } from './src/exporters.
 import { resolveUrl, fromForm } from './src/adapters/manual.js';
 import { configured as usajobsConfigured } from './src/adapters/usajobs.js';
 import { adapters } from './src/adapters/index.js';
+import { setsOverview, createSet, sampleForLabeling, saveLabel, metrics, errors, reportMarkdown, exportSet } from './src/evaluation.js';
 
 getDb();
 const PUBLIC = path.join(ROOT, 'public');
@@ -206,6 +207,16 @@ route('GET', '/api/resumes/:id/file', ({ params, url, res }) => {
   fs.createReadStream(f.file).pipe(res);
   return undefined;
 });
+
+// ---- Evaluation (human labels) -------------------------------------------------------
+route('GET', '/api/eval', () => setsOverview());
+route('POST', '/api/eval/sets', ({ body }) => { demoBlocked('Creating evaluation sets'); try { return createSet(body?.set, Number(body?.size) || (body?.set === 'tune' ? 50 : 100), body?.seed ? Number(body.seed) : undefined); } catch (e) { throw new HttpError(400, e.message); } });
+route('GET', '/api/eval/:set/sample', ({ params, url }) => sampleForLabeling(params.set, url.searchParams.get('position')));
+route('PUT', '/api/eval/labels/:sampleId', ({ params, body }) => { demoBlocked('Labeling'); try { saveLabel(Number(params.sampleId), body || {}); return { ok: true }; } catch (e) { throw new HttpError(400, e.message); } });
+route('GET', '/api/eval/:set/metrics', ({ params }) => metrics(params.set));
+route('GET', '/api/eval/:set/errors', ({ params }) => errors(params.set));
+route('GET', '/api/eval/:set/report.md', ({ params, res }) => sendFile(res, 'text/markdown; charset=utf-8', `evaluation-${params.set}-${stampName()}.md`, reportMarkdown(metrics(params.set))));
+route('GET', '/api/eval/:set/export.json', ({ params, res }) => sendFile(res, 'application/json', `evaluation-${params.set}-labels-${stampName()}.json`, JSON.stringify(exportSet(params.set), null, 2)));
 
 // ---- Exports ------------------------------------------------------------------------------
 const sendFile = (res, type, name, body) => {

@@ -230,3 +230,6 @@ export function jobDetail(id) {
     tracker: row.tracker_status !== null || row.tracker_notes ? { status: row.tracker_status, notes: row.tracker_notes || '', appliedDate: row.tracker_applied_date, resumeId: row.tracker_resume_id } : null,
   };
 }
+
+// Benchmarks: forget the in-memory copy, as after a restart (persisted rows remain).
+export function resetMemo() { memo.clear(); }

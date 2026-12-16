@@ -124,7 +124,7 @@ async function render() {
   const app = $('#app');
   app.replaceChildren(h('div', { class: 'loading' }, 'Loading…'));
   try {
-    const views = { jobs: renderJobs, tracker: renderTracker, resumes: renderResumes, profile: renderProfile, sources: renderSources };
+    const views = { jobs: renderJobs, tracker: renderTracker, resumes: renderResumes, profile: renderProfile, sources: renderSources, evaluate: renderEvaluate };
     const node = await views[S.tab]();
     app.replaceChildren(node);
   } catch (e) {
@@ -875,6 +875,129 @@ async function scanSettingsPanel() {
     h('p', { class: 'muted small-text' },
       p.scan.intervalHours ? `Next automatic scan: ${fmtTime(next)} — only while this app is running. If the app is closed when a scan is due, one runs about a minute after you start it again. ` : 'Automatic scans are off. ',
       'To scan while the app is closed, schedule “npm run scan” with Windows Task Scheduler (see the README). Parallel sources never send overlapping requests to the same provider; each provider gets one request at a time with the gap above.'));
+}
+
+// =====================================================================
+// EVALUATE: blind human labeling and metrics
+// =====================================================================
+const EVAL_HELP = {
+  eligibility: {
+    confirmed: 'You meet every hard requirement the posting states.',
+    likely: 'Requirements are broad (“related field”, “STEM”) and you very probably qualify.',
+    review: 'The posting is ambiguous, or it depends on something you would have to check.',
+    no: 'A stated hard requirement excludes you (degree field, citizenship, graduation window…).',
+  },
+  difficulty: {
+    'Beginner-friendly': 'You meet the minimum qualifications today; it is aimed at students at your stage.',
+    Stretch: 'Reachable, but you are missing some required skills or experience.',
+    Experienced: 'Asks for years of experience, senior-level background, or prior internships you lack.',
+    Unclear: 'The posting does not say enough to judge.',
+  },
+};
+const pct = (x) => (x === null || x === undefined ? '—' : `${(x * 100).toFixed(1)}%`);
+
+async function renderEvaluate() {
+  const ov = await api('GET', '/api/eval');
+  S.evalSet = S.evalSet || 'eval';
+  const info = Object.fromEntries(ov.sets.map((s) => [s.set_name, s]));
+  const setCard = (name, title, size, text) => {
+    const s = info[name];
+    return h('div', { class: 'panel' }, h('h3', {}, title), h('p', { class: 'muted small-text' }, text),
+      s ? h('p', {}, `${s.labeled} of ${s.size} labeled · sampled ${fmtDate(s.sampled_at)} · seed ${s.seed}`, ' ', h('button', { class: S.evalSet === name ? 'small primary' : 'small', onclick: () => { S.evalSet = name; S.evalPos = null; render(); } }, S.evalSet === name ? 'Labeling this set' : 'Label this set'))
+        : h('button', { disabled: S.meta.demo, onclick: async () => {
+          if (!confirm(`Draw ${size} open postings for the ${name} set? The set is frozen once created so labels stay comparable.`)) return;
+          try { const r = await api('POST', '/api/eval/sets', { set: name, size }); toast(`Sampled ${r.size} postings from ${Object.keys(r.strata).length} sources (seed ${r.seed})`); S.evalSet = name; render(); } catch (e) { toast(e.message, 'err'); }
+        } }, `Create ${name} set (${size} postings)`));
+  };
+  const head = h('div', { class: 'eval-sets' },
+    setCard('eval', 'Held-out evaluation set', 100, 'Reported metrics come from this set. Label it without looking at the app’s answers, and avoid changing rules based on its individual errors.'),
+    setCard('tune', 'Tuning set', 50, 'A separate sample for developing rule changes. Inspect its errors freely; it never overlaps the evaluation set.'));
+  const body = info[S.evalSet] ? await labelingPanel(S.evalSet, ov.classes) : h('p', { class: 'empty' }, 'Create a set to start labeling.');
+  const met = info[S.evalSet]?.labeled ? metricsPanel(S.evalSet, ov.inspected) : null;
+  return h('div', { class: 'page' },
+    h('div', { class: 'page-head' }, h('h2', {}, 'Evaluate the matching rules')),
+    h('p', { class: 'notice' }, 'You label real posting snapshots from your own judgment; the app’s predictions are never shown while labeling. Metrics compare the current rules to your labels. Samples are stratified by source with a recorded seed.'),
+    head, body, met);
+}
+
+async function labelingPanel(set, classes) {
+  const d = await api('GET', `/api/eval/${set}/sample${S.evalPos ? `?position=${S.evalPos}` : ''}`);
+  if (!d.sample) return h('p', { class: 'empty' }, 'No postings in this set.');
+  const s = d.sample;
+  const cur = d.label || {};
+  const choice = { role_category: cur.role_category || '', eligibility: cur.eligibility || '', difficulty: cur.difficulty || '' };
+  let notes;
+  const group = (task, title, opts) => h('fieldset', { class: 'label-group' }, h('legend', {}, title),
+    opts.map(([v, l, help]) => h('label', { class: 'radio', title: help || '' },
+      h('input', { type: 'radio', name: task, value: v, checked: choice[task] === v, onchange: () => (choice[task] = v) }), h('span', {}, l), help ? h('span', { class: 'muted small-text' }, help) : null)));
+  const p = S.meta.profile;
+  const yn = (v) => (v === true ? 'yes' : v === false ? 'no' : 'not set');
+  const go = (pos) => { S.evalPos = pos; render(); };
+  const save = async (advance) => {
+    try {
+      await api('PUT', `/api/eval/labels/${s.id}`, { ...choice, notes: notes.value });
+      toast('Label saved');
+      go(advance ? (d.position < d.total ? d.position + 1 : d.position) : d.position);
+    } catch (e) { toast(e.message, 'err'); }
+  };
+  return h('div', { class: 'panel eval-label' },
+    h('div', { class: 'eval-progress' },
+      h('b', {}, `${set === 'eval' ? 'Evaluation' : 'Tuning'} set · posting ${d.position} of ${d.total}`), h('span', { class: 'muted' }, ` · ${d.labeled} labeled`),
+      h('progress', { max: d.total, value: d.labeled }),
+      h('span', { class: 'link-row' },
+        h('button', { class: 'small', disabled: d.position <= 1, onclick: () => go(d.position - 1) }, '← Previous'),
+        h('button', { class: 'small', disabled: d.position >= d.total, onclick: () => go(d.position + 1) }, 'Next →'),
+        h('button', { class: 'small', onclick: () => go(null) }, 'Next unlabeled'))),
+    h('div', { class: 'review-grid' },
+      h('div', {},
+        h('h3', {}, s.title), h('div', { class: 'sub' }, s.company, ' · ', s.location || 'Location not listed', s.employmentType ? ` · ${s.employmentType}` : '', s.pay ? ` · ${s.pay}` : ''),
+        h('div', { class: 'muted small-text' }, `Snapshot taken ${fmtTime(s.sampledAt)} · `, ext(s.postingUrl, 'live posting ↗')),
+        h('pre', { class: 'desc eval-desc' }, s.description || '(no description)')),
+      h('div', {},
+        h('p', { class: 'muted small-text' }, `For eligibility, judge from your real situation. Your profile says: major ${p.major || 'not set'}, graduating ${p.expectedGraduation || 'not set'}, U.S. work authorization ${yn(p.workAuthorizedUS)}, U.S. citizen ${yn(p.usCitizen)}, clearance-eligible ${yn(p.clearanceEligible)}.`),
+        group('role_category', 'Role category (best single fit)', classes.role_category.map((c) => [c, S.meta.categories[c] || (c === 'other' ? 'Other (not a target role family)' : c)])),
+        group('eligibility', 'Eligibility for you', classes.eligibility.map((c) => [c, { confirmed: 'Confirmed match', likely: 'Likely match', review: 'Needs review', no: 'Not eligible' }[c], EVAL_HELP.eligibility[c]])),
+        group('difficulty', 'Difficulty for you', classes.difficulty.map((c) => [c, c, EVAL_HELP.difficulty[c]])),
+        h('label', { class: 'field' }, 'Notes (optional: why, or what was ambiguous)', (notes = h('textarea', { rows: 2 }, cur.notes || ''))),
+        h('div', { class: 'modal-actions' },
+          h('button', { class: 'primary', disabled: S.meta.demo, onclick: () => save(true) }, 'Save and next'),
+          h('button', { disabled: S.meta.demo, onclick: () => save(false) }, 'Save'),
+          cur.labeled_at ? h('span', { class: 'muted small-text' }, `labeled ${fmtTime(cur.labeled_at)}`) : null))));
+}
+
+function metricsPanel(set, inspectedAt) {
+  const out = h('div', {});
+  const errorsBox = h('div', {});
+  return h('div', { class: 'panel' }, h('h3', {}, 'Metrics against your labels'),
+    h('div', { class: 'link-row' },
+      h('button', { onclick: async () => { out.replaceChildren(h('div', { class: 'loading' }, 'Computing…')); out.replaceChildren(metricsView(await api('GET', `/api/eval/${set}/metrics`))); } }, 'Compute metrics'),
+      h('a', { href: `/api/eval/${set}/report.md` }, 'Download report (.md)'),
+      h('a', { href: `/api/eval/${set}/export.json` }, 'Export labels (.json)'),
+      h('button', { class: 'small ghost', onclick: async () => {
+        if (set === 'eval' && !confirm('Show the individual postings the rules got wrong in the held-out set? This is recorded, and reports will note that the set was inspected. Use the tuning set for rule development.')) return;
+        const rows = await api('GET', `/api/eval/${set}/errors`);
+        errorsBox.replaceChildren(h('table', { class: 'grid' }, h('thead', {}, h('tr', {}, ['#', 'Posting', 'Role (you / app)', 'Eligibility (you / app)', 'Difficulty (you / app)', 'Notes'].map((x) => h('th', {}, x)))),
+          h('tbody', {}, rows.map((r) => h('tr', {}, h('td', {}, r.position), h('td', {}, `${r.company} — ${r.title}`),
+            ['role_category', 'eligibility', 'difficulty'].map((k) => h('td', { class: r[k].truth && r[k].truth !== r[k].pred ? 'err-text' : '', title: r[k].why || '' }, `${r[k].truth || '—'} / ${r[k].pred}`)),
+            h('td', { class: 'small-text' }, r.notes || ''))))));
+      } }, set === 'eval' ? 'Show disagreements (recorded)' : 'Show disagreements')),
+    set === 'eval' && inspectedAt ? h('p', { class: 'warn-text small-text' }, `Individual held-out errors were viewed on ${fmtTime(inspectedAt)}.`) : null,
+    out, errorsBox);
+}
+
+function metricsView(m) {
+  const taskView = (t) => h('div', { class: 'metric-task' },
+    h('h4', {}, `${t.label} — n=${t.n}, accuracy ${pct(t.accuracy)}, macro F1 ${pct(t.macroF1)}`),
+    h('table', { class: 'grid' }, h('thead', {}, h('tr', {}, ['Class', 'Support', 'Predicted', 'Precision', 'Recall', 'F1'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, t.perClass.map((p) => h('tr', {}, h('td', {}, p.class), h('td', { class: 'num' }, p.support), h('td', { class: 'num' }, p.predicted), h('td', { class: 'num' }, pct(p.precision)), h('td', { class: 'num' }, pct(p.recall)), h('td', { class: 'num' }, pct(p.f1)))))),
+    h('p', { class: 'muted small-text' }, 'Confusion matrix — rows: your label, columns: app'),
+    h('table', { class: 'grid confusion' }, h('thead', {}, h('tr', {}, h('th', {}, ''), t.classes.map((c) => h('th', {}, c)))),
+      h('tbody', {}, t.matrix.map((row, i) => h('tr', {}, h('th', {}, t.classes[i]), row.map((n, j) => h('td', { class: `num ${n && i === j ? 'hit' : n ? 'miss' : ''}` }, n)))))));
+  return h('div', {},
+    h('p', { class: 'muted small-text' }, `${m.labeled} labeled · analysis v${m.analysisVersion} · inputs ${m.contextStamp} · ${fmtTime(m.computedAt)}`),
+    h('table', { class: 'grid' }, h('thead', {}, h('tr', {}, ['Decision', 'TP', 'FP', 'FN', 'Precision', 'Recall', 'F1'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, Object.entries(m.decisions).map(([k, d]) => h('tr', {}, h('td', { title: d.meaning }, `${k} — ${d.meaning}`), h('td', { class: 'num' }, d.tp), h('td', { class: 'num' }, d.fp), h('td', { class: 'num' }, d.fn), h('td', { class: 'num' }, pct(d.precision)), h('td', { class: 'num' }, pct(d.recall)), h('td', { class: 'num' }, pct(d.f1)))))),
+    Object.values(m.tasks).map(taskView));
 }
 
 // ---------- boot ----------

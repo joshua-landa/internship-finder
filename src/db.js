@@ -214,3 +214,34 @@ MIGRATIONS.push((d) => {
     data TEXT NOT NULL
   );`);
 });
+// 4: evaluation sets and human labels. Samples keep a snapshot of the posting text, so labels
+// always refer to exactly what the labeler read, even if the live posting changes or closes.
+MIGRATIONS.push((d) => {
+  d.exec(`
+  CREATE TABLE IF NOT EXISTS eval_samples (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id INTEGER NOT NULL UNIQUE,
+    set_name TEXT NOT NULL,            -- 'eval' (held out, for reporting) | 'tune' (for rule changes)
+    position INTEGER NOT NULL,
+    sampled_at TEXT NOT NULL,
+    seed INTEGER NOT NULL,
+    stratum TEXT,
+    content_hash TEXT,
+    source_id TEXT, company TEXT, title TEXT, location TEXT, remote TEXT, employment_type TEXT, department TEXT,
+    posted_at TEXT, close_date TEXT, pay TEXT, industries TEXT, source_priority REAL, posting_url TEXT, description TEXT
+  );
+  CREATE INDEX IF NOT EXISTS eval_samples_set ON eval_samples(set_name, position);
+  CREATE TABLE IF NOT EXISTS eval_labels (
+    sample_id INTEGER PRIMARY KEY REFERENCES eval_samples(id) ON DELETE CASCADE,
+    role_category TEXT, eligibility TEXT, difficulty TEXT,
+    notes TEXT DEFAULT '',
+    labeled_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS eval_meta (key TEXT PRIMARY KEY, value TEXT);
+  `);
+});
+// 5: indexes for cross-source dedupe lookups (canonical URL, requisition id).
+MIGRATIONS.push((d) => {
+  d.exec(`CREATE INDEX IF NOT EXISTS jobs_canonical ON jobs(canonical_url);
+          CREATE INDEX IF NOT EXISTS jobs_requisition ON jobs(requisition_id);`);
+});

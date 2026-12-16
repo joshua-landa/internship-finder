@@ -187,3 +187,15 @@ pre.extracted { white-space: pre-wrap; font-size: 12px; background: #fafbfc; bor
 .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
 .review input.grow { width: 100%; }
 @media (max-width: 900px) { .review-grid { grid-template-columns: 1fr; } }
+/* Evaluation */
+.eval-sets { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.eval-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.eval-progress progress { width: 180px; }
+pre.eval-desc { max-height: 620px; overflow: auto; }
+.label-group { border: 1px solid var(--line, #e3e6ea); border-radius: 8px; margin: 10px 0; padding: 6px 10px 8px; }
+.label-group legend { font-weight: 600; padding: 0 4px; }
+.radio { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; align-items: baseline; padding: 3px 0; cursor: pointer; }
+.metric-task { margin-top: 16px; }
+table.confusion td.hit { background: var(--good-bg); font-weight: 600; }
+table.confusion td.miss { background: var(--bad-bg); }
+@media (max-width: 900px) { .eval-sets { grid-template-columns: 1fr; } }
