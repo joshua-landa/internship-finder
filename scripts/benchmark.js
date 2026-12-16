@@ -137,10 +137,13 @@ async function child() {
     const t = performance.now();
     for (const [sid, rs] of groups) { const r = upsertJobs(db, { id: sid, type: rs[0].source_type, company: rs[0].company, industries: JSON.parse(rs[0].industries || '[]'), priority: rs[0].source_priority }, rs.map(rowToJob), new Date().toISOString(), tax); changed += r.updated; added += r.added; }
     out.reingest = { ms: performance.now() - t, changed, added };
-    const scans = db.prepare("SELECT summary FROM scans WHERE finished_at IS NOT NULL AND trigger IN ('cli', 'manual', 'schedule') ORDER BY id DESC LIMIT 5").all().map((s) => JSON.parse(s.summary || '{}')).filter((s) => s.durationMs);
+    // Live scan figures come from the per-source measurements recorded during each real scan.
+    const runs = db.prepare('SELECT scan_id, SUM(requests) requests, SUM(bytes) bytes FROM source_runs GROUP BY scan_id').all();
+    const scans = db.prepare("SELECT id, summary FROM scans WHERE finished_at IS NOT NULL AND trigger IN ('cli', 'manual', 'schedule') ORDER BY id DESC LIMIT 5").all()
+      .map((s) => { const sum = JSON.parse(s.summary || '{}'); const r = runs.find((x) => x.scan_id === s.id); return { ...sum, requests: r?.requests, bytes: r?.bytes }; }).filter((s) => s.durationMs);
     out.notes = [
       `Real data: ${db.prepare('SELECT COUNT(*) n FROM jobs').get().n} postings stored (${rows.length} open), ${db.prepare('SELECT COUNT(*) n FROM job_versions').get().n} versions, ${db.prepare('SELECT COUNT(*) n FROM posting_events').get().n} history events.`,
-      ...scans.slice(0, 3).map((s) => `Recorded live scan: ${(s.durationMs / 1000).toFixed(1)} s for ${s.results.length} sources, concurrency ${s.concurrency}, ${s.results.reduce((a, r) => a + (r.fetched || 0), 0).toLocaleString()} postings fetched, ${s.results.reduce((a, r) => a + (r.requests || 0), 0) || 'n/a'} HTTP requests, ${s.results.some((r) => r.bytes) ? (s.results.reduce((a, r) => a + (r.bytes || 0), 0) / 1e6).toFixed(1) + ' MB response text' : 'response size not recorded'}.`),
+      ...scans.slice(0, 3).map((s) => `Recorded live scan: ${(s.durationMs / 1000).toFixed(1)} s for ${s.results.length} sources, concurrency ${s.concurrency}, ${s.results.reduce((a, r) => a + (r.fetched || 0), 0).toLocaleString()} postings fetched, ${s.requests ?? 'n/a'} HTTP requests, ${s.bytes ? (s.bytes / 1e6).toFixed(1) + ' MB response text' : 'response size not recorded'}.`),
     ];
   }
   sample();
