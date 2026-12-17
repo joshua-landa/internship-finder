@@ -40,43 +40,40 @@ It runs on your own machine. It never logs in anywhere, never bypasses CAPTCHAs 
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Providers["Public job-board APIs"]
+    direction LR
     GH[Greenhouse]
     LV[Lever]
     AB[Ashby]
     CP["Career pages<br/>(JSON-LD, robots.txt)"]
   end
   subgraph Ingest["Ingestion (src/scan.js, src/util.js)"]
-    POOL["Worker pool<br/>N sources in parallel"]
-    GATE["Per-host gate<br/>1 request in flight, min gap,<br/>retry + backoff + Retry-After"]
-    AD["Adapters → NormalizedJob"]
-    UP["Idempotent upsert<br/>content hash, dedupe,<br/>outage guard"]
+    direction LR
+    POOL["Worker pool<br/>N sources in parallel"] --> GATE["Per-host gate<br/>1 request in flight, min gap,<br/>retry + backoff + Retry-After"] --> AD["Adapters →<br/>NormalizedJob"] --> UP["Idempotent upsert<br/>content hash, dedupe,<br/>outage guard"]
   end
   subgraph Store["SQLite (node:sqlite, WAL)"]
+    direction LR
     JOBS[(jobs)]
     HIST[("job_versions<br/>posting_events")]
     RUNS[("scans<br/>source_runs")]
-    AN[(analysis)]
-    EV[("eval_samples<br/>eval_labels")]
+    AN[("analysis<br/>(keyed by content stamp)")]
+    EV[("eval_samples (snapshots)<br/>eval_labels (human)")]
   end
   subgraph Match["Rules (config/taxonomy.json)"]
-    CL[classify]
-    EL[eligibility]
-    DF[difficulty]
-    RK[rank]
+    direction LR
+    CL[classify] --> EL[eligibility] --> DF[difficulty] --> RK[rank]
   end
-  RES["Résumés + profile<br/>(PDF/DOCX extraction,<br/>human review)"]
+  RES["Résumés + profile<br/>(PDF/DOCX extraction, human review)"]
   UI["Browser UI<br/>127.0.0.1 only"]
 
-  POOL --> AD
-  GH & LV & AB & CP --> GATE --> AD --> UP
-  UP --> JOBS & HIST & RUNS
-  JOBS --> CL --> EL --> DF --> RK --> AN
-  RES --> EL & DF
-  AN --> UI
-  JOBS -- "snapshots" --> EV
-  UI -- "human labels" --> EV
+  Providers -- "HTTPS, respects robots.txt" --> Ingest
+  Ingest -- "jobs, history, run metrics" --> Store
+  Store -- "postings" --> Match
+  RES -- "skills, education, profile facts" --> Match
+  Match -- "scores + quoted evidence" --> Store
+  Store -- "ranked list, history, metrics" --> UI
+  UI -- "human labels" --> Store
 ```
 
 **Data flow of one scan:**
