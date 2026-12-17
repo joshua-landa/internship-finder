@@ -11,7 +11,7 @@
     "start": "node server.js",
     "demo": "node server.js --demo",
     "scan": "node scripts/scan-once.js",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.js\"",
     "bench": "node scripts/benchmark.js",
     "eval": "node scripts/eval.js",
     "check:privacy": "node scripts/check-privacy.js"
