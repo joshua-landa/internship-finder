@@ -47,6 +47,7 @@ flowchart TB
     LV[Lever]
     AB[Ashby]
     CP["Career pages<br/>(JSON-LD, robots.txt)"]
+    GH ~~~ LV ~~~ AB ~~~ CP
   end
   subgraph Ingest["Ingestion (src/scan.js, src/util.js)"]
     direction LR
@@ -59,6 +60,7 @@ flowchart TB
     RUNS[("scans<br/>source_runs")]
     AN[("analysis<br/>(keyed by content stamp)")]
     EV[("eval_samples (snapshots)<br/>eval_labels (human)")]
+    JOBS ~~~ HIST ~~~ RUNS ~~~ AN ~~~ EV
   end
   subgraph Match["Rules (config/taxonomy.json)"]
     direction LR
