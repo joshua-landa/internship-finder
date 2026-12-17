@@ -316,3 +316,7 @@ config/                     taxonomy + sample/demo profile and sources (no perso
 test/                       node:test suites + fictional fixtures
 docs/screenshots/           demo-mode screenshots (fictional data)
 ```
+
+## Development note
+
+AI-assisted development tools were used while building this project.
