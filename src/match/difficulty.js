@@ -7,7 +7,7 @@ export const DIFFICULTY = ['Beginner-friendly', 'Stretch', 'Experienced', 'Uncle
 const PREF_HEAD = /(preferred|nice[- ]to[- ]have|bonus|pluses|a plus|desired|ideal(ly)?|extra credit|stand out|good to have)/i;
 const REQ_HEAD = /(minimum|basic|required|requirements|qualifications|what you('| wi)ll need|what you need|you have|you bring|you'?ll bring|must[- ]haves?|who you are|what we('re| are)? look(ing)? for|we('re| are) looking for|about you|you should have|you might be a (good )?fit|skills( and experience)?|experience you|what it takes|ideal candidate)/i;
 const OTHER_HEAD = /(responsibilit|what you('| wi)ll do|the role|about (us|the (team|company|role))|benefits|compensation|salary|perks|why join|our mission|location|how we work|interview process|the team|equal opportunity)/i;
-const BEGINNER = /(coursework|class projects?|academic projects?|personal projects?|school projects?|side projects?|hackathons?|no (prior |previous )?(professional |work )?experience (is )?(required|necessary|needed)|eager to learn|willing(ness)? to learn|learn quickly|passion for learning|0\s*[-–]\s*1 years?|new grads?|first internship|early in (your|their) career|freshm[ae]n|sophomores?|foundational knowledge|basic (understanding|knowledge|familiarity)|familiarity with|exposure to)/i;
+const BEGINNER = /(coursework|class projects?|academic projects?|personal projects?|school projects?|side projects?|hackathons?|no (prior |previous )?(professional |work )?experience (is )?(required|necessary|needed)|no (prior |previous )?internships? (experience )?(is |are )?(required|necessary|needed)|eager to learn|willing(ness)? to learn|learn quickly|passion for learning|0\s*[-–]\s*1 years?|new grads?|first internship|early in (your|their) career|freshm[ae]n|sophomores?|foundational knowledge|basic (understanding|knowledge|familiarity)|familiarity with|exposure to)/i;
 const SENIOR = /(expert[- ]level|subject[- ]matter expert|extensive (professional |industry )?experience|deep (expertise|experience)|proven track record|seasoned|senior[- ](level|engineers?|developers?|role|position)|led (a )?team|leading (a )?team|people management|published (research|papers)|first[- ]author|publications? (in|at) (top|leading))/i;
 
 function isHeading(l) {
@@ -126,6 +126,21 @@ function anyOf(skills) {
   return skills;
 }
 
+// "No prior internship required" names an internship but waives it. A match counts only when the
+// words just before it ("no", "not", "without"…) or just after it ("not required", "isn't needed")
+// don't negate it in the same clause.
+const NEG_BEFORE = /\b(no|not|without|never|don'?t|do not|doesn'?t|does not|isn'?t|is not)\b[^.;:!?\n]{0,25}$/i;
+const NEG_AFTER = /^[^.;:!?\n]{0,30}\b(not|isn'?t|aren'?t)\s+(required|necessary|needed|expected|mandatory)\b/i;
+export function affirmedMatch(text, re) {
+  const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
+  for (const m of text.matchAll(g)) {
+    const before = text.slice(Math.max(0, m.index - 40), m.index);
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 40);
+    if (!NEG_BEFORE.test(before) && !NEG_AFTER.test(after)) return m;
+  }
+  return null;
+}
+
 export function assessDifficulty(job, profile, resume, taxonomy, eligibility, { jobDiscipline = null } = {}) {
   const parts = splitRequirements(job.description);
   const reqSkills = findSkills(parts.required, taxonomy);
@@ -158,8 +173,8 @@ export function assessDifficulty(job, profile, resume, taxonomy, eligibility, { 
   const userInterns = profile.experience?.priorInternships;
   const yrsReq = yearsRequired(parts.required);
   const yrsPref = yearsRequired(parts.preferred);
-  const internReq = (parts.required.match(/(previous|prior|past|at least one|1\+?)\s+(\w+\s+){0,2}internships?|internship experience (is )?required/i));
-  const internPref = (parts.preferred.match(/(previous|prior|past)\s+(\w+\s+){0,2}internships?|internship experience/i));
+  const internReq = affirmedMatch(parts.required, /(previous|prior|past|at least one|1\+?)\s+(\w+\s+){0,2}internships?|internship experience (is )?required/i);
+  const internPref = affirmedMatch(parts.preferred, /(previous|prior|past)\s+(\w+\s+){0,2}internships?|internship experience/i);
   const beginner = job.description.match(BEGINNER);
   const senior = parts.required.match(SENIOR);
 

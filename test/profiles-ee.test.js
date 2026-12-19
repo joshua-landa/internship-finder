@@ -197,3 +197,23 @@ test('seasons and U.S. states are detected from titles and locations', () => {
   assert.deepEqual(statesIn('London, UK'), []);
   assert.deepEqual(statesIn('Seattle; Redmond, WA').sort(), ['WA']);
 });
+
+test('a waived internship requirement is not treated as required', () => {
+  const p = { major: 'Electrical Engineering', discipline: 'ee', experience: { skills: ['MATLAB', 'Circuit Analysis'], priorInternships: 0 }, preferences: {} };
+  const grade = (text) => assessDifficulty(job('Power Electronics Intern', text), p, null, tax, { overall: 'likely', checks: [] }, { jobDiscipline: 'ee' });
+  for (const text of [
+    'Requirements:\n- Coursework in circuits\n- Willingness to learn; no prior internship required',
+    'Requirements:\n- Coursework in circuits\n- Prior internship experience is not required',
+    'Requirements:\n- Coursework in circuits\n- You do not need a previous internship',
+    'Requirements:\n- Coursework in circuits\n- No previous internships needed',
+  ]) {
+    const d = grade(text);
+    assert.equal(d.internshipRequired, false, text);
+    assert.ok(!d.unmet.includes('requires a prior internship'), text);
+  }
+  // Still caught when it really is required, even next to an unrelated "no".
+  for (const text of [
+    'Requirements:\n- At least one prior internship in hardware design',
+    'Requirements:\n- No relocation support. Prior internship required.',
+  ]) assert.equal(grade(text).internshipRequired, true, text);
+});

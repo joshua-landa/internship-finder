@@ -15,7 +15,7 @@ import { parsePay, detectSeasons, statesIn } from './match/posting.js';
 import { listResumes, getDefaults, recommendResume } from './resumes.js';
 
 // Bump when matching code changes in a way that should invalidate stored analysis.
-export const ANALYSIS_VERSION = 4;
+export const ANALYSIS_VERSION = 5;
 
 export function analyzeRow(row, ctx) {
   const { profile, taxonomy, resumes, defaults } = ctx;

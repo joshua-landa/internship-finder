@@ -230,7 +230,7 @@ What the numbers show:
 ## Testing
 
 ```powershell
-npm test                    # 71 tests, all offline
+npm test                    # 72 tests, all offline
 npm run check:privacy       # fails if personal data is tracked by git
 node scripts/benchmark.js --no-real --sizes=1000
 ```
@@ -247,7 +247,7 @@ node scripts/benchmark.js --no-real --sizes=1000
 | `profiles-ee.test.js` | EE role detection and look-alike negatives ("power", "control", "systems", RF transmission lines), multi-role postings, discipline-aware skills, profile-aware primary family, CS ranking regression, weights, profile isolation (saved, applied, résumés, filters, analysis), facets, pay/season/state parsing |
 | `migration.test.js` | A v5 database upgrades with a backup first and no lost rows; existing records belong to the first profile |
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the privacy check, a syntax check and the full suite on Ubuntu and Windows with Node 22.13 and 24, plus a synthetic benchmark smoke run.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the privacy check, a syntax check and the full suite on Ubuntu and Windows with Node 22.13 and 24, plus a synthetic benchmark smoke run. It runs on every push and pull request; the first run passed on 2026-12-18.
 
 ## Privacy and security
 
@@ -326,7 +326,6 @@ These have no public Greenhouse, Lever or Ashby board (checked 2026-12-18) and r
   - Unusual font encodings may produce garbled words. This is why the review step exists.
 - **There is a scale ceiling.** At 50k postings, a cold analysis takes 26 s and peaks near 2.8 GB RSS, because analysis results are held in memory for fast listing. That's fine for one person's search (hundreds of postings) but not designed for a multi-user service.
 - **The SSRF guard has a known gap.** A DNS server that answers differently between the check and the fetch (DNS rebinding) could still redirect a request. The exposure is limited because the app only fetches URLs you paste yourself.
-- **CI is defined but has never run**, because the repository hasn't been pushed.
 - **Profiles are not accounts.** Anyone who can open the app can switch to any profile. There is no authentication, so don't expose it to a network. A hosted version would need real accounts, per-user storage and a new threat model (see below).
 
 ## Adding a friend's profile and résumé
