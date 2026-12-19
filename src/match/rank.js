@@ -4,13 +4,37 @@ export const WEIGHTS = { role: 30, eligibility: 25, student: 15, skills: 15, pre
 const ELIG_SCORE = { confirmed: 1, likely: 0.8, review: 0.6, no: 0 };
 const DIFF_SCORE = { 'Beginner-friendly': 1, Stretch: 0.6, Unclear: 0.5, Experienced: 0.15 };
 
+// Per-profile ranking weights (Settings > Ranking). Any subset may be given; they are scaled to 100.
+export function weightsFor(profile) {
+  const w = profile?.preferences?.weights;
+  if (!w || typeof w !== 'object') return WEIGHTS;
+  const merged = Object.fromEntries(Object.entries(WEIGHTS).map(([k, v]) => [k, Number.isFinite(Number(w[k])) && Number(w[k]) >= 0 ? Number(w[k]) : v]));
+  const sum = Object.values(merged).reduce((a, b) => a + b, 0);
+  if (!sum) return WEIGHTS;
+  return Object.fromEntries(Object.entries(merged).map(([k, v]) => [k, Math.round((v * 100 / sum) * 10) / 10]));
+}
+
 export function scoreJob({ job, cls, elig, diff, profile }) {
   const comp = {};
   const why = {};
+  const W = weightsFor(profile);
 
+  // Role fit: the profile's preference for the best matching specific role, else for the broad
+  // family, else the classifier's default fit.
   const catPref = profile.preferences?.categories?.[cls.primary];
-  comp.role = cls.primary === 'other' ? cls.roleFitBase : typeof catPref === 'number' ? catPref : cls.roleFitBase;
-  why.role = cls.primary === 'other' ? 'Title does not match a target role family.' : `${cls.primaryLabel} (matched “${cls.matchedOn}”).`;
+  const rolePrefs = profile.preferences?.roles || {};
+  const ranked = (cls.roles || []).filter((r) => typeof rolePrefs[r.key] === 'number').sort((a, b) => rolePrefs[b.key] - rolePrefs[a.key]);
+  if (cls.primary === 'other' && !ranked.length) {
+    comp.role = cls.roleFitBase;
+    why.role = 'Title does not match a target role family.';
+  } else if (ranked.length) {
+    comp.role = rolePrefs[ranked[0].key];
+    why.role = `${ranked[0].label} (matched “${ranked[0].matchedOn}”).`;
+  } else {
+    // 0 is a visibility setting (hide unless filtered for); such postings rank like 'Other'.
+    comp.role = catPref === 0 ? Math.min(0.15, cls.roleFitBase) : typeof catPref === 'number' ? catPref : cls.roleFitBase;
+    why.role = `${cls.primaryLabel} (matched “${cls.matchedOn}”).`;
+  }
 
   comp.eligibility = ELIG_SCORE[elig.overall];
   why.eligibility = elig.label;
@@ -19,12 +43,15 @@ export function scoreJob({ job, cls, elig, diff, profile }) {
   comp.student = DIFF_SCORE[diff.label] * (internTitle ? 1 : 0.85);
   why.student = `${diff.label}${internTitle ? '' : '; not titled as an internship'}`;
 
-  if (diff.required.length || diff.preferred.length) {
-    const prefCov = diff.preferred.length
-      ? diff.preferred.reduce((a, s) => a + (s.status === 'have' ? 1 : s.status === 'adjacent' ? 0.6 : s.status === 'learnable' ? 0.4 : 0), 0) / diff.preferred.length
+  // Skills from another discipline (status 'unrelated') are left out entirely.
+  const prefs = diff.preferred.filter((s) => s.status !== 'unrelated');
+  const reqs = diff.required.filter((s) => s.status !== 'unrelated');
+  if (reqs.length || prefs.length) {
+    const prefCov = prefs.length
+      ? prefs.reduce((a, s) => a + (s.status === 'have' ? 1 : s.status === 'adjacent' ? 0.6 : s.status === 'learnable' ? 0.4 : 0), 0) / prefs.length
       : 0.5;
     comp.skills = (diff.coverage ?? 0.6) * 0.8 + prefCov * 0.2;
-    const reqC = diff.required.filter((s) => s.status !== 'alternative');
+    const reqC = diff.required.filter((s) => s.status !== 'alternative' && s.status !== 'unrelated');
     why.skills = `${reqC.filter((s) => s.status === 'have').length}/${reqC.length} required skills shown, ${reqC.filter((s) => s.status === 'adjacent' || s.status === 'learnable').length} adjacent/learnable.`;
   } else {
     comp.skills = 0.5;
@@ -40,12 +67,12 @@ export function scoreJob({ job, cls, elig, diff, profile }) {
   comp.freshness = f.score;
   why.freshness = f.reason;
 
-  const total = Object.entries(WEIGHTS).reduce((a, [k, w]) => a + w * (comp[k] ?? 0), 0);
-  const base = total - WEIGHTS.freshness * comp.freshness; // everything except the clock-dependent part
+  const total = Object.entries(W).reduce((a, [k, w]) => a + w * (comp[k] ?? 0), 0);
+  const base = total - W.freshness * comp.freshness; // everything except the clock-dependent part
   return {
     total: Math.round(total * 10) / 10,
     base,
-    components: Object.fromEntries(Object.entries(WEIGHTS).map(([k, w]) => [k, { weight: w, value: Math.round((comp[k] ?? 0) * 100) / 100, points: Math.round(w * (comp[k] ?? 0) * 10) / 10, why: why[k] }])),
+    components: Object.fromEntries(Object.entries(W).map(([k, w]) => [k, { weight: w, value: Math.round((comp[k] ?? 0) * 100) / 100, points: Math.round(w * (comp[k] ?? 0) * 10) / 10, why: why[k] }])),
     deadlineSoon: f.deadlineSoon,
     ageDays: f.ageDays,
     daysToClose: f.daysToClose,
@@ -67,11 +94,12 @@ export function freshness(job, nowMs = Date.now()) {
 // Re-apply the clock-dependent freshness component to a stored score.
 export function withFreshness(stored, job, nowMs = Date.now()) {
   const f = freshness(job, nowMs);
-  const total = stored.base + WEIGHTS.freshness * f.score;
+  const fw = stored.components?.freshness?.weight ?? WEIGHTS.freshness;
+  const total = stored.base + fw * f.score;
   return {
     total: Math.round(total * 10) / 10,
     base: stored.base,
-    components: { ...stored.components, freshness: { weight: WEIGHTS.freshness, value: Math.round(f.score * 100) / 100, points: Math.round(WEIGHTS.freshness * f.score * 10) / 10, why: f.reason } },
+    components: { ...stored.components, freshness: { weight: fw, value: Math.round(f.score * 100) / 100, points: Math.round(fw * f.score * 10) / 10, why: f.reason } },
     deadlineSoon: f.deadlineSoon, ageDays: f.ageDays, daysToClose: f.daysToClose,
   };
 }

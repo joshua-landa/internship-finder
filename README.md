@@ -1,11 +1,11 @@
 # Internship Finder
 
-A local-first data pipeline and decision tool for one student's internship search.
+A local-first data pipeline and decision tool for a student's internship search, with separate profiles for different students or majors (computer science and electrical engineering are built in).
 - It ingests postings from employers' official public job-board APIs and keeps a history of every posting.
 - It labels every posting with role, eligibility and difficulty, and quotes the posting text as evidence.
 - It ranks the results with transparent rules. Those rules are built to be measured against human labels rather than assumed correct.
 
-![Job detail: score breakdown with quoted eligibility evidence (demo mode, fictional data)](docs/screenshots/demo-job-detail.png)
+![Discover: search, filters and the detail panel with the match explanation (demo mode, fictional data)](docs/screenshots/demo-job-detail.jpg)
 
 <sub>All screenshots come from demo mode: fictional employers, postings and profile.</sub>
 
@@ -18,7 +18,7 @@ Internship postings are spread over hundreds of separate employer job boards. Th
 
 Aggregators flatten these details, go stale, and rank by engagement. This tool answers three questions for one person, with evidence:
 
-1. **Which open internships fit what I want to do?** That means forward-deployed (FDE), software, data engineering, quant and manufacturing software.
+1. **Which open internships fit what I want to do?** For a CS profile that means forward-deployed (FDE), software, data and quant roles; for an EE profile, power, power electronics, circuits, controls, hardware, embedded, FPGA, semiconductor, RF and test roles.
 2. **Am I eligible, and if it's unclear, what exactly is unclear?** It never guesses citizenship, clearance, GPA or graduation date. If a profile fact is missing, the posting says *Needs review* and quotes the deciding sentence.
 3. **How hard is it for me specifically?** Required and preferred skills are compared with the selected résumé and profile.
 
@@ -28,14 +28,15 @@ It runs on your own machine. It never logs in anywhere, never bypasses CAPTCHAs 
 
 | Area | Details |
 |---|---|
-| **Ingestion** | 46 verified employer boards (Greenhouse, Lever, Ashby). Optional USAJOBS and schema.org career pages, which are checked against robots.txt first. Idempotent upserts, per-source measurements, retries with backoff, bounded concurrency, cross-process scan lock. |
+| **Ingestion** | 53 verified employer boards (Greenhouse, Lever, Ashby). Optional USAJOBS and schema.org career pages, which are checked against robots.txt first. Idempotent upserts, per-source measurements, retries with backoff, bounded concurrency, cross-process scan lock. |
 | **History** | Every posting keeps *first seen / last seen*, versions, field changes, requirement lines added or removed, and *closed* and *reopened* events. Cards show New, Updated and Reopened badges. |
-| **Matching** | Role category, eligibility (Confirmed / Likely / Needs review / Not eligible) and difficulty (Beginner-friendly / Stretch / Experienced / Unclear), each with quoted evidence. Results are ranked by a 100-point score with a visible breakdown. |
+| **Profiles** | Several local profiles share one posting database. Each has its own résumés, saved internships, applications, preferences, ranking weights and remembered filters. Not a login (see [Profiles](#profiles)). |
+| **Matching** | 37 specific roles in three groups (CS, EE, other) on top of broad role families; a posting can carry several roles. Eligibility (Confirmed / Likely / Needs review / Not eligible) and difficulty (Beginner Friendly / Intermediate / Advanced / Highly Competitive / Unknown), each with quoted evidence. A separate 100-point match score with a visible breakdown. |
 | **Résumés** | Local PDF and DOCX text extraction. Extracted skills and education are shown for review: you keep or reject each skill, add missed ones, and copy education fields to your profile one field at a time. |
 | **Evaluation** | Blind labeling UI, held-out and tuning sets, precision/recall/F1 and confusion matrices (see [Evaluation](#evaluation)). |
-| **Workflow** | Saved views, tracker, guided application review (you open the official page and submit yourself), CSV exports, backup. |
+| **Workflow** | Search with Role / Industry / Location / Difficulty dropdowns and *More filters* (date, pay, work mode, season, graduation year, citizenship, clearance, sponsorship, experience, status, minimum score). Saved list, application tracker, guided application review (you open the official page and submit yourself), CSV exports, backup. Keyboard shortcuts (`/`, `j`/`k`, `s`, `a`, `o`, `?`). |
 
-![Sources tab: schedule, pace, per-source health (demo mode)](docs/screenshots/demo-sources.png)
+![Settings → Data sources: schedule, pace, per-source health (demo mode)](docs/screenshots/demo-sources.jpg)
 
 ## Architecture
 
@@ -94,7 +95,23 @@ flowchart TB
    - **Back again:** the posting is marked *reopened*.
 4. **Outage guard.** If a source suddenly returns zero postings, or loses more than 90% of a large board, nothing is closed and the source gets a warning instead.
 5. **Measure.** Each source run writes duration, HTTP time, requests, attempts, retries, bytes and counts to `source_runs`. A failed source is recorded, never closes anything, and doesn't stop the other sources.
-6. **Analyze once.** Classification, eligibility, difficulty and score are stored per posting, under a key derived from everything they depend on: rule version, taxonomy, profile, résumés and posting content. Only stale rows are recomputed. Freshness is applied when results are read, so stored scores don't go stale as postings age.
+6. **Analyze once per profile.** Classification, eligibility, difficulty and score are stored per (profile, posting), under a key derived from everything they depend on: rule version, taxonomy, that profile, its résumés and the posting content. Only stale rows are recomputed. Freshness is applied when results are read, so stored scores don't go stale as postings age.
+
+### Profiles
+
+Postings, history and scan data are shared. Everything personal is per profile:
+
+| Table | Per-profile key |
+|---|---|
+| `profiles` | profile facts, preferences, ranking weights (JSON), remembered filters |
+| `tracker` | (`profile_id`, `job_id`): status, notes, applied date, résumé override, `saved` |
+| `resumes`, `resume_defaults` | `profile_id` |
+| `analysis` | (`profile_id`, `job_id`) |
+| `events`, `saved_views` | `profile_id` |
+
+Each API request runs as one profile: the browser sends `X-Profile` (or `?profile=` on plain links such as downloads), the server checks that the profile exists and falls back to the first profile otherwise, and an `AsyncLocalStorage` context carries the id through every query. The profile picker is a convenience for people sharing one computer. **It is not authentication**, so the server still binds only to `127.0.0.1`.
+
+**Upgrading.** Schema version 6 adds profiles. Before any migration runs on an existing database, the app writes a consistent copy (`VACUUM INTO`) plus the old `profile.json` to `data/backups/before-migration-v5-to-v6-<time>/`. Existing tracker rows, résumés, defaults, views and events move to the first profile; "Interested" rows also become *saved*. New role families are set to 0 (hidden unless filtered for) on the existing profile, so its rankings don't change.
 
 ## Technology choices and tradeoffs
 
@@ -110,12 +127,15 @@ flowchart TB
 ## How matching works
 
 All vocabulary lives in [`config/taxonomy.json`](config/taxonomy.json):
-- title synonyms per role category
+- title synonyms per role category, and `roles` / `roleGroups`: 37 specific roles in CS, EE and Other groups, each with title phrases, title exclusions and description keywords
+- skill domains (`cs`, `ee`) so a student is not marked down for the other discipline's tools
 - skills with aliases, plus adjacent and learnable skills
 - accepted and broad majors
 - internship markers
 
-You can edit it in **Sources → Matching rules**.
+You can edit it in **Settings → Data sources → Matching rules**.
+
+**Roles** (`src/match/classify.js`). A posting is tagged with every role whose title phrase matches. Engineering titles that aren't software or business titles can also gain a role from description keywords, but only with strong evidence: at least one *strong* keyword (`inverter`, `protection relay`, `Verilog`, `oscilloscope`…) and enough total weight, counting each keyword once and ignoring boilerplate. That keeps "power users", "version control", "access control", "distributed systems" or "Power BI" from creating electrical roles; tests pin those cases. The broad family used for ranking is the matched family the active profile ranks highest, so the same posting can lead with *Software* for a CS student and *Electrical / hardware* for an EE student.
 
 **Eligibility** (`src/match/eligibility.js`) checks:
 - major, student status and degree level, graduation window, class year
@@ -129,11 +149,12 @@ Equal-opportunity boilerplate is ignored, and every check returns a quote. The p
 - **Needs review:** the result depends on a profile fact you haven't set, or the wording is ambiguous. These postings are never silently hidden.
 - **Not eligible:** the posting explicitly excludes you, based on a fact you set.
 
-**Difficulty** (`src/match/difficulty.js`) separates *required* from *preferred* sections and handles "any of" lists: "Python, Java, or C++" needs only one of them. It then compares against your skills, projects and the selected résumé:
-- **Beginner-friendly:** no unmet hard requirement, and most required skills are shown, adjacent or learnable.
-- **Stretch:** some gaps, or a prior internship or 1–2 years preferred.
-- **Experienced:** 3+ years or senior-level wording.
-- **Unclear:** not enough text to judge.
+**Difficulty** (`src/match/difficulty.js`) separates *required* from *preferred* sections and handles "any of" lists: "Python, Java, or C++" needs only one of them. It then compares against the active profile's skills, coursework, projects and the selected résumé. A skill from the other discipline that the student doesn't claim (Verilog on a CS posting for a CS student, React on an EE posting for an EE student) is shown as *unrelated* and doesn't count against them. Difficulty is separate from the match score:
+- **Beginner Friendly:** no unmet hard requirement, and most required skills are shown, adjacent or learnable.
+- **Intermediate:** a few gaps.
+- **Advanced:** several gaps, a required prior internship, or 1–2 years asked.
+- **Highly Competitive:** 3+ years, senior-level wording, or a PhD requirement.
+- **Unknown:** not enough text to judge.
 
 **Score** (`src/match/rank.js`):
 
@@ -146,9 +167,9 @@ Equal-opportunity boilerplate is ignored, and every check returns a quote. The p
 | Employer priority / industry | 10 |
 | Freshness / deadline | 5 |
 
-A missing profile fact lowers the score but never zeroes it. The score is a sorting aid, not a probability of being hired.
+Role fit uses the profile's preference for the best matching specific role, then its preference for the broad family. Each profile can change the weights in **Settings → Preferences**; they are rescaled to add up to 100. A missing profile fact lowers the score but never zeroes it. The score is a sorting aid, not a probability of being hired.
 
-![Profile: unset facts and how many postings each one leaves in Needs review (demo mode)](docs/screenshots/demo-profile.png)
+![Settings → Profile: unset facts and how many postings each one leaves in Needs review (demo mode)](docs/screenshots/demo-profile.jpg)
 
 ## Evaluation
 
@@ -209,7 +230,7 @@ What the numbers show:
 ## Testing
 
 ```powershell
-npm test                    # 57 tests, all offline
+npm test                    # 71 tests, all offline
 npm run check:privacy       # fails if personal data is tracked by git
 node scripts/benchmark.js --no-real --sizes=1000
 ```
@@ -222,7 +243,9 @@ node scripts/benchmark.js --no-real --sizes=1000
 | `contract.test.js` | Adapter contracts against **recorded real responses** from Greenhouse, Lever and Ashby (`scripts/record-fixtures.js` re-records them to catch format drift); Greenhouse incremental behavior; JSON-LD extraction |
 | `ingest.test.js` | Idempotency, versioning, closed and reopened, outage guard, retries and Retry-After, per-host spacing, bounded concurrency, failure isolation, scan lock, analysis invalidation |
 | `evaluation.test.js` | Hand-checked metric math, reproducible stratified sampling, disjoint frozen sets, snapshots, no prediction leakage, inspection logging |
-| `api.test.js`, `security.test.js` | The real server over HTTP: résumé library, apply flow, exports; Host and CSRF guards; SSRF guard; body limits; read-only demo mode |
+| `api.test.js`, `security.test.js` | The real server over HTTP: résumé library, apply flow, exports, profile scoping through `X-Profile` and confirmed deletion; Host and CSRF guards; SSRF guard; body limits; read-only demo mode |
+| `profiles-ee.test.js` | EE role detection and look-alike negatives ("power", "control", "systems", RF transmission lines), multi-role postings, discipline-aware skills, profile-aware primary family, CS ranking regression, weights, profile isolation (saved, applied, résumés, filters, analysis), facets, pay/season/state parsing |
+| `migration.test.js` | A v5 database upgrades with a backup first and no lost rows; existing records belong to the first profile |
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the privacy check, a syntax check and the full suite on Ubuntu and Windows with Node 22.13 and 24, plus a synthetic benchmark smoke run.
 
@@ -260,33 +283,43 @@ node scripts/scan-once.js --concurrency=3 --only=ashby-first-resonance
 npm run eval -- status
 ```
 
-On first run:
-1. **Profile:** set graduation, work authorization, citizenship / U.S. person status, clearance eligibility and relocation. Anything left unset shows as *Needs review*, never guessed.
-2. **Resumes:** upload a résumé, then review the extracted skills and education.
-3. Click **Scan now**.
+On first run, Discover shows a three-step *Get started* card:
+1. **Settings → Profile:** set major, graduation, work authorization, citizenship / U.S. person status, clearance eligibility and relocation. Anything left unset shows as *Needs review*, never guessed.
+2. **Role filter:** pick the roles you want (a whole group or individual roles). Filters are remembered per profile.
+3. **Résumés:** upload a résumé, then review the extracted skills and education.
 
-**Scheduled scans.** Set *Sources → Scanning schedule and pace*, for example every 24 hours.
+Use **Refresh** at the bottom of the sidebar to fetch postings.
+
+**Scheduled refreshes.** Set *Settings → Data sources → Refresh schedule*, for example every 24 hours. The schedule is shared by all profiles.
 - Scheduled scans run **only while the app is running**.
 - If a scan came due while the app was closed, one runs about a minute after the app next starts.
 - To scan while the app is closed, create a Windows Task Scheduler task that runs `node scripts\scan-once.js` in this folder. The CLI and the app share a lock, so they never scan at the same time.
 
 ## Sources
 
-The enabled boards are listed in [`config/sources.sample.json`](config/sources.sample.json). Each one answered its public API on 2026-12-16.
+The enabled boards are listed in [`config/sources.sample.json`](config/sources.sample.json). Each one answered its public API on 2026-12-16 (the electrical-engineering additions on 2026-12-18).
+- **Electrical / hardware (added for EE):** Lucid Motors, Neuralink, Zipline, Zoox, Redwood Materials, Hermeus, Varda Space. A first refresh returned 47, 19, 8, 25, 1, 21 and 14 internships.
 - **Defense, aerospace, manufacturing:** Palantir, Anduril, Saronic, SpaceX, Vannevar Labs, Epirus, Rocket Lab, Astranis, Relativity Space, Divergent, Formlabs, First Resonance
 - **AI and data platforms:** Scale AI, Anthropic, OpenAI, Sierra, Databricks, Snowflake, ClickHouse, Fivetran, MongoDB, Datadog
 - **Software:** Cloudflare, Samsara, Notion, Figma, Asana, Verkada, Lyft, Pinterest, Roblox
 - **Quant and finance:** Jane Street, Hudson River Trading, IMC, Jump Trading, Optiver, DRW, Akuna, Virtu, Point72, Robinhood, Coinbase, Stripe, Affirm, Brex, Ramp
 
-Probed but not added: Two Sigma, Citadel, SIG, Applied Intuition, Skydio, Zipline, Hadrian and others. They had no board under a guessable name, an empty board, or the board belonged to a different company.
+Probed but not added: Two Sigma, Citadel, SIG, Applied Intuition, Skydio, Hadrian, Shield AI (empty Lever board) and others. They had no board under a guessable name, an empty board, or the board belonged to a different company.
 
 **First Resonance** (Ashby board `first-resonance`) is included. Its *Forward Deployed Engineering Intern (Summer 2027)* posting is detected and classified as FDE, and a contract test checks this against the recorded response.
+
+### Electrical-engineering employers
+
+Of the target EE employers, these are covered through the existing public integrations: **SpaceX**, **Anduril**, **Lucid Motors** (plus Rocket Lab, Astranis, Saronic, Formlabs, Relativity Space, Samsara and the additions above, which all post EE internships).
+
+These have no public Greenhouse, Lever or Ashby board (checked 2026-12-18) and run Workday, Taleo, iCIMS or their own portals, so they are not scraped: Tesla, NVIDIA, AMD, Intel, Texas Instruments, Analog Devices, Qualcomm, Siemens, Schneider Electric, ABB, Eaton, GE Vernova, Southern California Edison, PG&E, LADWP, Northrop Grumman, Lockheed Martin, RTX (Raytheon), Boeing, Rivian, Rockwell Automation and Boston Dynamics. Add individual postings from them with **Settings → Data sources → Add a single posting**.
 
 ## Limitations
 
 - **No accuracy numbers yet.** The evaluation pipeline is complete and tested, but the 100 held-out postings haven't been labeled. Until they are, matching quality is unmeasured.
 - **Rules have rule-shaped recall.** Unusual phrasing can be missed, for example a clearance requirement mentioned only in a benefits paragraph. The *Needs review* label and the quotes are the safety net, not a guarantee.
-- **Coverage is limited to public ATS boards.** Workday, Taleo and iCIMS portals, used by most defense primes and banks, aren't supported. Postings from them have to be added manually.
+- **Coverage is limited to public ATS boards.** Workday, Taleo and iCIMS portals, used by most defense primes, banks, utilities and large semiconductor companies, aren't supported. That leaves most of the target EE employers out (see the list above). Postings from them have to be added manually.
+- **EE role detection is new and unlabeled.** It was checked by hand against the live postings and by tests, but not yet measured with the evaluation protocol. The evaluation labels still use the broad role families.
 - **Résumé extraction is heuristic.**
   - Text PDFs from Word, Google Docs, Chromium and LaTeX work, and so does DOCX.
   - Scanned, image-only PDFs yield no text, and the app says so.
@@ -294,7 +327,25 @@ Probed but not added: Two Sigma, Citadel, SIG, Applied Intuition, Skydio, Ziplin
 - **There is a scale ceiling.** At 50k postings, a cold analysis takes 26 s and peaks near 2.8 GB RSS, because analysis results are held in memory for fast listing. That's fine for one person's search (hundreds of postings) but not designed for a multi-user service.
 - **The SSRF guard has a known gap.** A DNS server that answers differently between the check and the fetch (DNS rebinding) could still redirect a request. The exposure is limited because the app only fetches URLs you paste yourself.
 - **CI is defined but has never run**, because the repository hasn't been pushed.
-- **It is single-user and local only.** There is no authentication, so don't expose it to a network. A hosted version would need accounts, per-user storage and a new threat model.
+- **Profiles are not accounts.** Anyone who can open the app can switch to any profile. There is no authentication, so don't expose it to a network. A hosted version would need real accounts, per-user storage and a new threat model (see below).
+
+## Adding a friend's profile and résumé
+
+1. Open the profile menu at the bottom of the sidebar → **Add or manage profiles** (or **Settings → Profiles**).
+2. Enter a name, choose **Start from: Electrical Engineering** (or Computer Science / Other), and click **Create profile**. The app switches to it. Nothing from other profiles is copied.
+3. In **Settings → Profile**, fill in major, expected graduation, work authorization and the other eligibility facts, plus skills and coursework the résumé may miss.
+4. In **Résumés**, drop the résumé file, then click **Review extraction** to keep or reject detected skills.
+5. In **Discover**, adjust the Role filter. Fine-tune ranking in **Settings → Preferences** (roles, industries, weights).
+
+Switching profiles never mixes saved internships, applications, résumés or filters.
+
+## Remote access for a friend
+
+Nothing is deployed, and the server deliberately refuses anything but localhost. Recommended options, safest first:
+
+1. **They run their own copy.** Clone the repository on their computer and run `npm start`. Their data never leaves their machine. Best for privacy, no new attack surface.
+2. **Share over a private network (Tailscale or similar).** Keep the app bound to localhost and put an authenticating proxy in front of it on your tailnet (for example `tailscale serve` with access limited to your friend's account). The Host check needs a small, explicit allow-list change for the tailnet name. Only invited devices can reach it, but because profiles aren't accounts, your friend could open your profile. Acceptable only between people who trust each other.
+3. **A public deployment** needs real work first: user accounts with passwords or OAuth, every query scoped by the signed-in user instead of a client-chosen profile id, encrypted storage for résumés, HTTPS, rate limits and a data-deletion path. A profile dropdown alone must never be treated as authentication.
 
 ## Project layout
 
@@ -305,14 +356,15 @@ src/db.js                   SQLite schema + versioned migrations
 src/util.js, netguard.js    polite HTTP (per-host gate, retries), SSRF guard
 src/adapters/               greenhouse (incremental), lever, ashby, careerpage, usajobs, manual, demo, robots
 src/scan.js, history.js     scan pipeline, upserts, history/diffs, scheduler, lock
-src/match/                  classify, eligibility, difficulty, rank
-src/analyze.js              stored analysis, filters, saved views
+src/profiles.js             profiles, active-profile context (AsyncLocalStorage), templates, saved filters
+src/match/                  classify (families + roles), eligibility, difficulty (levels), rank (weights), posting (pay, season, state)
+src/analyze.js              per-profile stored analysis, filters, facets, sorting
 src/evaluation.js           sampling, labels, metrics, reports
 src/resumes.js, extract.js, education.js   résumé library, PDF/DOCX extraction, review
-src/tracker.js, exporters.js               tracker, guided apply, CSV/backup
-public/                     UI (vanilla JS)
+src/tracker.js, exporters.js               per-profile tracker and saved list, guided apply, CSV/backup
+public/                     UI (vanilla JS modules): app (shell, router), discover, dropdown, apply, pages, settings, core
 scripts/                    scan-once, eval, benchmark, synthetic, record-fixtures, check-privacy
-config/                     taxonomy + sample/demo profile and sources (no personal data)
+config/                     taxonomy, profile templates, sample/demo profile and sources (no personal data)
 test/                       node:test suites + fictional fixtures
 docs/screenshots/           demo-mode screenshots (fictional data)
 ```

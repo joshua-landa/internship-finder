@@ -159,3 +159,34 @@ test('exports: jobs CSV, tracker CSV, backup zip; data survives restart', async 
   const rows = (await api('GET', '/api/tracker')).data;
   assert.ok(rows.some((r) => r.status === 'Applied'));
 });
+
+test('profiles over HTTP: X-Profile scopes saved/applied/filters; deletion needs confirmation', async () => {
+  const state = await api('GET', '/api/state');
+  const p1 = state.data.activeProfileId;
+  assert.ok(Array.isArray(state.data.roleGroups) && state.data.roleGroups.some((g) => g.key === 'ee'));
+  const created = await api('POST', '/api/profiles', { name: 'Friend', template: 'ee' });
+  assert.equal(created.status, 200);
+  const p2 = created.data.id;
+  const as = (pid) => ({ 'X-Profile': String(pid) });
+  const s2 = await api('GET', '/api/state', undefined, as(p2));
+  assert.equal(s2.data.activeProfileId, p2);
+  assert.equal(s2.data.profile.major, 'Electrical Engineering');
+
+  const p1Tracked = new Set((await api('GET', '/api/tracker', undefined, as(p1))).data.map((r) => r.job_id));
+  const jobId = (await api('GET', `/api/jobs?filters=${encodeURIComponent(JSON.stringify({ difficulty: [], includeOther: true, hideIneligible: false, myCountries: false }))}`)).data.jobs.find((j) => !p1Tracked.has(j.id)).id;
+  assert.equal((await api('PUT', `/api/tracker/${jobId}`, { saved: true, status: 'Applied' }, as(p2))).status, 200);
+  assert.equal((await api('PUT', '/api/profile/filters', { roles: ['ee_power'] }, as(p2))).status, 200);
+
+  const savedBefore = (await api('GET', `/api/jobs?filters=${encodeURIComponent(JSON.stringify({ savedOnly: true, difficulty: [], hideIneligible: false, myCountries: false }))}`, undefined, as(p1))).data.total;
+  const saved = (pid) => api('GET', `/api/jobs?filters=${encodeURIComponent(JSON.stringify({ savedOnly: true, difficulty: [], hideIneligible: false, myCountries: false }))}`, undefined, as(pid));
+  assert.equal((await saved(p2)).data.total, 1);
+  assert.equal((await saved(p1)).data.total, savedBefore, 'another profile does not see it');
+  assert.ok(!(await api('GET', '/api/tracker', undefined, as(p1))).data.some((r) => r.job_id === jobId && r.status === 'Applied'));
+  assert.deepEqual((await api('GET', '/api/profile/filters', undefined, as(p2))).data.roles, ['ee_power']);
+  // An unknown profile id falls back to the default profile rather than failing open to another.
+  assert.equal((await api('GET', '/api/state', undefined, as(9999))).data.activeProfileId, p1);
+
+  assert.equal((await api('DELETE', `/api/profiles/${p2}`, {})).status, 400, 'confirmation required');
+  assert.equal((await api('DELETE', `/api/profiles/${p2}`, { confirm: true })).status, 200);
+  assert.ok(!(await api('GET', '/api/profiles')).data.some((p) => p.id === p2));
+});

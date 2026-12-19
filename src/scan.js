@@ -8,6 +8,7 @@ import { adapters } from './adapters/index.js';
 import { dedupeKey, canonicalUrl, contentHash, isInternshipLike } from './model.js';
 import { norm, requestContext, newRequestStats, httpPolicy } from './util.js';
 import { diffPosting, describeChange } from './history.js';
+import { defaultProfileId } from './profiles.js';
 
 const ATS_TYPES = new Set(['greenhouse', 'lever', 'ashby', 'careerpage', 'usajobs', 'demo']);
 const LOCK_STALE_MS = 2 * 3600_000;
@@ -260,8 +261,15 @@ export function postingHistory(jobId) {
 // ---- Scheduling -----------------------------------------------------------------------
 // Scheduled scans run inside the app process, so they happen only while the app is running.
 // If the app was closed when a scan was due, one runs shortly after the next start.
+// The scan schedule is shared by all profiles (one posting database). It lives in sources.json;
+// installs from before profiles keep the interval that was set on the first profile.
+export function scanIntervalHours() {
+  const cfg = getSourcesConfig();
+  if (cfg.scanIntervalHours !== undefined && cfg.scanIntervalHours !== null) return Math.max(0, Number(cfg.scanIntervalHours) || 0);
+  return Number(getProfile(defaultProfileId()).scan?.intervalHours || 0);
+}
 export function nextScheduledAt() {
-  const hours = Number(getProfile().scan?.intervalHours || 0);
+  const hours = scanIntervalHours();
   if (!hours) return null;
   const last = getDb().prepare('SELECT started_at FROM scans ORDER BY id DESC LIMIT 1').get();
   if (!last) return new Date().toISOString();

@@ -2,9 +2,12 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, HOST, PORT, DEMO, DATA_DIR, getProfile, saveProfile, getSourcesConfig, saveSourcesConfig, getTaxonomy, saveTaxonomy, bumpStamp } from './src/config.js';
+import { ROOT, HOST, PORT, DEMO, DATA_DIR, RESUME_DIR, getProfile, saveProfile, getSourcesConfig, saveSourcesConfig, getTaxonomy, saveTaxonomy, bumpStamp } from './src/config.js';
+import { withProfile, activeProfileId, defaultProfileId, profileExists, listProfiles, createProfile, renameProfile, deleteProfile, getSavedFilters, saveFilters, TEMPLATES } from './src/profiles.js';
+import { LEVELS, LEVEL_LABELS } from './src/match/difficulty.js';
+import { US_STATES } from './src/match/posting.js';
 import { getDb, now, parseJson } from './src/db.js';
-import { runScan, scanState, sourceStatuses, lastScan, startScheduler, upsertJobs, scanHistory, postingHistory, otherProcessScan } from './src/scan.js';
+import { runScan, scanState, sourceStatuses, lastScan, startScheduler, upsertJobs, scanHistory, postingHistory, otherProcessScan, scanIntervalHours } from './src/scan.js';
 import { listJobs, jobDetail, BUILTIN_VIEWS, DEFAULT_FILTERS } from './src/analyze.js';
 import { listResumes, getResume, addResume, updateResume, deleteResume, resumeFilePath, createTailoredCopy, resumeReview, getDefaults, setDefault, RESUME_TAGS, MAX_RESUME_BYTES } from './src/resumes.js';
 import { setTracker, trackerRows, prepareApplication, recordOpened, confirmSubmitted, jobEvents, TRACKER_STATUSES } from './src/tracker.js';
@@ -34,7 +37,15 @@ route('GET', '/api/state', () => {
   return {
     demo: DEMO,
     dataDir: DEMO ? '(demo data)' : DATA_DIR,
+    activeProfileId: activeProfileId(),
+    profiles: listProfiles(),
+    templates: Object.fromEntries(Object.entries(TEMPLATES()).filter(([k]) => k !== '_note').map(([k, v]) => [k, v.label])),
     profile: getProfile(),
+    savedFilters: getSavedFilters(),
+    roleGroups: (tax.roleGroups || []).map((g) => ({ key: g.key, label: g.label, roles: g.roles.filter((r) => tax.roles?.[r]).map((r) => ({ key: r, label: tax.roles[r].label, featured: Boolean(tax.roles[r].featured) })) })),
+    levels: LEVELS.map((k) => ({ key: k, label: LEVEL_LABELS[k] })),
+    usStates: US_STATES,
+    scanIntervalHours: scanIntervalHours(),
     sources: sourceStatuses(),
     sourceTypes: Object.keys(adapters).filter((t) => DEMO || t !== 'demo'),
     usajobsConfigured: usajobsConfigured(),
@@ -45,7 +56,7 @@ route('GET', '/api/state', () => {
     resumeTags: RESUME_TAGS,
     trackerStatuses: TRACKER_STATUSES,
     builtinViews: BUILTIN_VIEWS,
-    savedViews: getDb().prepare('SELECT * FROM saved_views ORDER BY id').all().map((v) => ({ ...v, filters: parseJson(v.filters, {}) })),
+    savedViews: getDb().prepare('SELECT id, name, filters FROM saved_views WHERE profile_id = ? ORDER BY id').all(activeProfileId()).map((v) => ({ ...v, filters: parseJson(v.filters, {}) })),
     defaultFilters: DEFAULT_FILTERS,
     counts: getDb().prepare("SELECT SUM(status='open') open, SUM(status='closed') closed, COUNT(*) total FROM jobs").get(),
   };
@@ -59,6 +70,20 @@ route('PUT', '/api/profile', ({ body }) => {
   saveProfile(p);
   return getProfile();
 });
+
+// ---- Profiles (local convenience, not authentication) ---------------------------------
+route('GET', '/api/profiles', () => listProfiles());
+route('POST', '/api/profiles', ({ body }) => { try { return createProfile({ name: body?.name, template: body?.template, major: body?.major }); } catch (e) { throw new HttpError(400, e.message); } });
+route('PATCH', '/api/profiles/:id', ({ params, body }) => { try { return renameProfile(Number(params.id), body?.name); } catch (e) { throw new HttpError(e.message === 'Profile not found' ? 404 : 400, e.message); } });
+route('DELETE', '/api/profiles/:id', ({ params, body }) => {
+  if (body?.confirm !== true) throw new HttpError(400, 'Deleting a profile needs explicit confirmation.');
+  let files;
+  try { files = deleteProfile(Number(params.id)); } catch (e) { throw new HttpError(400, e.message); }
+  for (const name of files) { const file = path.join(RESUME_DIR, name); if (name && file.startsWith(RESUME_DIR) && fs.existsSync(file)) fs.unlinkSync(file); }
+  return { ok: true, profiles: listProfiles() };
+});
+route('GET', '/api/profile/filters', () => getSavedFilters());
+route('PUT', '/api/profile/filters', ({ body }) => { try { return saveFilters(body); } catch (e) { throw new HttpError(400, e.message); } });
 
 // How many open postings are 'Needs review' because each profile fact is not set yet.
 route('GET', '/api/profile/impact', () => {
@@ -94,6 +119,7 @@ route('PUT', '/api/sources/settings', ({ body }) => {
   const cur = getSourcesConfig();
   saveSourcesConfig({
     ...cur,
+    ...(body?.scanIntervalHours !== undefined ? { scanIntervalHours: Math.max(0, Math.min(24 * 14, Number(body.scanIntervalHours) || 0)) } : {}),
     requestIntervalMs: Math.max(250, Number(body?.requestIntervalMs ?? cur.requestIntervalMs ?? 1000)),
     concurrency: Math.max(1, Math.min(8, Number(body?.concurrency ?? cur.concurrency ?? 3))),
   });
@@ -124,7 +150,7 @@ route('GET', '/api/jobs/:id/history', ({ params }) => postingHistory(Number(para
 const filtersFrom = (url) => parseJson(url.searchParams.get('filters'), {});
 route('GET', '/api/jobs', ({ url }) => {
   const res = listJobs(filtersFrom(url));
-  const limit = Number(url.searchParams.get('limit') || 200);
+  const limit = Math.min(2000, Number(url.searchParams.get('limit') || 200));
   return { ...res, jobs: res.jobs.slice(0, limit) };
 });
 route('GET', '/api/jobs/:id', ({ params }) => {
@@ -162,7 +188,7 @@ route('GET', '/api/jobs/:id/tailoring', ({ params, url }) => {
 });
 
 // ---- Tracker & application flow -------------------------------------------------
-route('PUT', '/api/tracker/:jobId', ({ params, body }) => setTracker(Number(params.jobId), body));
+route('PUT', '/api/tracker/:jobId', ({ params, body }) => { try { return setTracker(Number(params.jobId), body || {}); } catch (e) { throw new HttpError(e.message.includes('not found') ? 404 : 400, e.message); } });
 route('GET', '/api/tracker', () => trackerRows());
 route('GET', '/api/apply/:jobId/prepare', ({ params, url }) => prepareApplication(Number(params.jobId), Number(url.searchParams.get('resumeId')) || null));
 route('POST', '/api/apply/:jobId/opened', ({ params, body }) => { demoBlocked('Applying'); recordOpened(Number(params.jobId), body?.resumeId || null); return { ok: true }; });
@@ -175,10 +201,10 @@ route('POST', '/api/apply/:jobId/confirm', ({ params, body }) => {
 // ---- Saved views ------------------------------------------------------------------
 route('POST', '/api/views', ({ body }) => {
   if (!body?.name) throw new HttpError(400, 'Name required');
-  const id = getDb().prepare('INSERT INTO saved_views (name, filters) VALUES (?, ?)').run(String(body.name).slice(0, 60), JSON.stringify(body.filters || {})).lastInsertRowid;
+  const id = getDb().prepare('INSERT INTO saved_views (profile_id, name, filters) VALUES (?, ?, ?)').run(activeProfileId(), String(body.name).slice(0, 60), JSON.stringify(body.filters || {})).lastInsertRowid;
   return { id: Number(id) };
 });
-route('DELETE', '/api/views/:id', ({ params }) => { getDb().prepare('DELETE FROM saved_views WHERE id = ?').run(Number(params.id)); return { ok: true }; });
+route('DELETE', '/api/views/:id', ({ params }) => { getDb().prepare('DELETE FROM saved_views WHERE id = ? AND profile_id = ?').run(Number(params.id), activeProfileId()); return { ok: true }; });
 
 // ---- Resumes -------------------------------------------------------------------------
 route('GET', '/api/resumes', () => ({ resumes: listResumes(), defaults: getDefaults() }));
@@ -195,10 +221,10 @@ route('GET', '/api/resumes/:id/review', ({ params }) => {
   if (!r) throw new HttpError(404, 'Resume not found');
   return r;
 });
-route('PATCH', '/api/resumes/:id', ({ params, body }) => updateResume(Number(params.id), body));
-route('DELETE', '/api/resumes/:id', ({ params }) => { deleteResume(Number(params.id)); return { ok: true }; });
+route('PATCH', '/api/resumes/:id', ({ params, body }) => { try { return updateResume(Number(params.id), body); } catch (e) { throw new HttpError(404, e.message); } });
+route('DELETE', '/api/resumes/:id', ({ params }) => { try { deleteResume(Number(params.id)); } catch (e) { throw new HttpError(404, e.message); } return { ok: true }; });
 route('POST', '/api/resumes/:id/tailor', ({ params, body }) => { demoBlocked('Tailored copies'); return createTailoredCopy(Number(params.id), body || {}); });
-route('PUT', '/api/resume-defaults', ({ body }) => { setDefault(body.roleCategory || '*', body.industry || '*', body.resumeId || null); return getDefaults(); });
+route('PUT', '/api/resume-defaults', ({ body }) => { try { setDefault(body.roleCategory || '*', body.industry || '*', body.resumeId || null); } catch (e) { throw new HttpError(400, e.message); } return getDefaults(); });
 route('GET', '/api/resumes/:id/file', ({ params, url, res }) => {
   const f = resumeFilePath(Number(params.id));
   if (!f || !fs.existsSync(f.file)) throw new HttpError(404, 'File not found');
@@ -250,7 +276,10 @@ const server = http.createServer(async (req, res) => {
       const isJson = String(req.headers['content-type'] || '').includes('application/json');
       let body = {};
       if (isJson && raw.length) { try { body = JSON.parse(raw.toString('utf8')); } catch { throw new HttpError(400, 'Invalid JSON'); } }
-      const out = await r.handler({ req, res, url, params, body, raw });
+      // The active profile: X-Profile header (fetch) or ?profile= (plain links such as downloads).
+      const asked = Number(req.headers['x-profile'] || url.searchParams.get('profile') || 0);
+      const pid = asked && profileExists(asked) ? asked : defaultProfileId();
+      const out = await withProfile(pid, () => r.handler({ req, res, url, params, body, raw }));
       if (out !== undefined && !res.headersSent) {
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify(out));

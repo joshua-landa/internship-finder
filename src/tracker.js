@@ -5,40 +5,47 @@ import { getDb, now, parseJson } from './db.js';
 import { getProfile, bumpStamp } from './config.js';
 import { jobDetail } from './analyze.js';
 import { getResume } from './resumes.js';
+import { activeProfileId } from './profiles.js';
 
 export const TRACKER_STATUSES = ['Interested', 'Applied', 'Interviewing', 'Rejected', 'Offer', 'Dismissed'];
 
+// Every row belongs to the active profile: saving, applying or dismissing is per person.
 export function setTracker(jobId, patch) {
   const db = getDb();
-  const cur = db.prepare('SELECT * FROM tracker WHERE job_id = ?').get(jobId) || {};
+  const pid = activeProfileId();
+  if (!db.prepare('SELECT 1 FROM jobs WHERE id = ?').get(jobId)) throw new Error('Job not found');
+  const cur = db.prepare('SELECT * FROM tracker WHERE job_id = ? AND profile_id = ?').get(jobId, pid) || {};
   if (patch.status && !TRACKER_STATUSES.includes(patch.status)) throw new Error('Unknown status');
+  if ('resumeId' in patch && patch.resumeId && !getResume(Number(patch.resumeId), pid)) throw new Error('Resume not found');
   const next = {
     status: 'status' in patch ? patch.status || null : cur.status ?? null,
     notes: 'notes' in patch ? String(patch.notes || '') : cur.notes ?? '',
     applied_date: 'appliedDate' in patch ? patch.appliedDate || null : cur.applied_date ?? null,
     resume_id: 'resumeId' in patch ? patch.resumeId || null : cur.resume_id ?? null,
+    saved: 'saved' in patch ? (patch.saved ? 1 : 0) : cur.saved ?? 0,
   };
   if (next.status === 'Applied' && !next.applied_date) next.applied_date = now().slice(0, 10);
-  db.prepare(`INSERT INTO tracker (job_id, status, notes, applied_date, resume_id, updated_at) VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT(job_id) DO UPDATE SET status = excluded.status, notes = excluded.notes, applied_date = excluded.applied_date, resume_id = excluded.resume_id, updated_at = excluded.updated_at`)
-    .run(jobId, next.status, next.notes, next.applied_date, next.resume_id, now());
+  db.prepare(`INSERT INTO tracker (profile_id, job_id, status, notes, applied_date, resume_id, saved, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(profile_id, job_id) DO UPDATE SET status = excluded.status, notes = excluded.notes, applied_date = excluded.applied_date, resume_id = excluded.resume_id, saved = excluded.saved, updated_at = excluded.updated_at`)
+    .run(pid, jobId, next.status, next.notes, next.applied_date, next.resume_id, next.saved, now());
   if ('status' in patch && patch.status !== cur.status) logEvent(jobId, 'status', { from: cur.status || null, to: next.status });
+  if ('saved' in patch && Boolean(patch.saved) !== Boolean(cur.saved)) logEvent(jobId, patch.saved ? 'saved' : 'unsaved');
   if ('resumeId' in patch) bumpStamp();
   return next;
 }
 
 export function logEvent(jobId, kind, detail = {}) {
-  getDb().prepare('INSERT INTO events (job_id, at, kind, detail) VALUES (?, ?, ?, ?)').run(jobId, now(), kind, JSON.stringify(detail));
+  getDb().prepare('INSERT INTO events (profile_id, job_id, at, kind, detail) VALUES (?, ?, ?, ?, ?)').run(activeProfileId(), jobId, now(), kind, JSON.stringify(detail));
 }
 
 export function jobEvents(jobId) {
-  return getDb().prepare('SELECT * FROM events WHERE job_id = ? ORDER BY id DESC').all(jobId).map((e) => ({ ...e, detail: parseJson(e.detail, {}) }));
+  return getDb().prepare('SELECT * FROM events WHERE job_id = ? AND profile_id = ? ORDER BY id DESC').all(jobId, activeProfileId()).map((e) => ({ ...e, detail: parseJson(e.detail, {}) }));
 }
 
 export function trackerRows() {
-  return getDb().prepare(`SELECT t.*, j.title, j.company, j.location, j.posting_url, j.apply_url, j.status AS job_status, j.close_date, r.name AS resume_name, r.filename AS resume_filename
-    FROM tracker t JOIN jobs j ON j.id = t.job_id LEFT JOIN resumes r ON r.id = t.resume_id
-    WHERE t.status IS NOT NULL ORDER BY t.updated_at DESC`).all();
+  return getDb().prepare(`SELECT t.job_id, t.status, t.notes, t.applied_date, t.resume_id, t.prepared, t.updated_at, t.saved, j.title, j.company, j.location, j.posting_url, j.apply_url, j.status AS job_status, j.close_date, r.name AS resume_name, r.filename AS resume_filename
+    FROM tracker t JOIN jobs j ON j.id = t.job_id LEFT JOIN resumes r ON r.id = t.resume_id AND r.profile_id = t.profile_id
+    WHERE t.status IS NOT NULL AND t.profile_id = ? ORDER BY t.updated_at DESC`).all(activeProfileId());
 }
 
 // Build the review screen payload. Answers come only from the user's own profile and saved answers.
@@ -78,7 +85,7 @@ export function prepareApplication(jobId, resumeId) {
 
 export function recordOpened(jobId, resumeId) {
   logEvent(jobId, 'opened-application', { resumeId });
-  const cur = getDb().prepare('SELECT status FROM tracker WHERE job_id = ?').get(jobId);
+  const cur = getDb().prepare('SELECT status FROM tracker WHERE job_id = ? AND profile_id = ?').get(jobId, activeProfileId());
   if (!cur?.status) setTracker(jobId, { status: 'Interested', resumeId: resumeId || null });
 }
 
@@ -90,7 +97,7 @@ export function confirmSubmitted(jobId, { resumeId, confirmed, reviewed, answers
   const resume = resumeId ? getResume(resumeId) : null;
   const store = Boolean(getProfile().application?.storeSensitiveAnswers);
   setTracker(jobId, { status: 'Applied', appliedDate: now().slice(0, 10), resumeId: resumeId || null });
-  getDb().prepare('UPDATE tracker SET prepared = ? WHERE job_id = ?').run(JSON.stringify(store ? { answers } : { answersStored: false }), jobId);
+  getDb().prepare('UPDATE tracker SET prepared = ? WHERE job_id = ? AND profile_id = ?').run(JSON.stringify(store ? { answers } : { answersStored: false }), jobId, activeProfileId());
   logEvent(jobId, 'applied', { company: job.company, title: job.title, resume: resume ? { id: resume.id, name: resume.name, filename: resume.filename } : null, answersStored: store });
   return { ok: true };
 }

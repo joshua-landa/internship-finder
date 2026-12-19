@@ -7,12 +7,13 @@ import { RESUME_DIR, getTaxonomy, bumpStamp } from './config.js';
 import { extractText } from './extract.js';
 import { findSkills } from './match/difficulty.js';
 import { proposeEducation, compareWithProfile } from './education.js';
+import { activeProfileId } from './profiles.js';
 
-export const RESUME_TAGS = ['fde', 'swe', 'data', 'defense', 'finance', 'manufacturing', 'general'];
+export const RESUME_TAGS = ['fde', 'swe', 'data', 'ee', 'hardware', 'power', 'controls', 'defense', 'finance', 'manufacturing', 'energy', 'general'];
 const ALLOWED = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt: 'text/plain', md: 'text/markdown' };
 export const MAX_RESUME_BYTES = 10 * 1024 * 1024;
 
-const CATEGORY_TAGS = { fde: ['fde'], swe: ['swe'], data: ['data'], quant: ['finance', 'data'], systems: ['defense', 'swe'], finops: ['finance'], other: ['general'] };
+const CATEGORY_TAGS = { fde: ['fde'], swe: ['swe'], data: ['data'], quant: ['finance', 'data'], systems: ['defense', 'swe'], finops: ['finance'], ee: ['ee', 'hardware'], othertech: ['general'], other: ['general'] };
 
 export function toResume(r) {
   if (!r) return null;
@@ -26,14 +27,15 @@ export function toResume(r) {
   };
 }
 
-export function listResumes() {
-  return getDb().prepare('SELECT * FROM resumes ORDER BY uploaded_at DESC').all().map(toResume);
+// Every lookup is limited to the active profile: one person's résumés are never visible to another.
+export function listResumes(pid = activeProfileId()) {
+  return getDb().prepare('SELECT * FROM resumes WHERE profile_id = ? ORDER BY uploaded_at DESC').all(pid).map(toResume);
 }
-export function getResume(id) {
-  return toResume(getDb().prepare('SELECT * FROM resumes WHERE id = ?').get(id));
+export function getResume(id, pid = activeProfileId()) {
+  return toResume(getDb().prepare('SELECT * FROM resumes WHERE id = ? AND profile_id = ?').get(id, pid));
 }
-export function resumeFilePath(id) {
-  const r = getDb().prepare('SELECT stored_name, filename, mime FROM resumes WHERE id = ?').get(id);
+export function resumeFilePath(id, pid = activeProfileId()) {
+  const r = getDb().prepare('SELECT stored_name, filename, mime FROM resumes WHERE id = ? AND profile_id = ?').get(id, pid);
   if (!r) return null;
   return { file: path.join(RESUME_DIR, r.stored_name), filename: r.filename, mime: r.mime };
 }
@@ -46,9 +48,9 @@ export function addResume({ buffer, filename, name, tags = [], parentId = null, 
   const skills = findSkills(text, getTaxonomy()).map((s) => s.skill);
   const safe = filename.replace(/[^\w.\-]+/g, '_').slice(-80);
   const db = getDb();
-  const info = db.prepare(`INSERT INTO resumes (name, filename, stored_name, mime, size, uploaded_at, tags, text, extracted_skills, notes, parent_id, parse_note)
-    VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(name || filename.replace(/\.[^.]+$/, ''), filename, ALLOWED[ext], buffer.length, now(), JSON.stringify(cleanTags(tags)), text, JSON.stringify(skills), notes, parentId, note);
+  const info = db.prepare(`INSERT INTO resumes (profile_id, name, filename, stored_name, mime, size, uploaded_at, tags, text, extracted_skills, notes, parent_id, parse_note)
+    VALUES (?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(activeProfileId(), name || filename.replace(/\.[^.]+$/, ''), filename, ALLOWED[ext], buffer.length, now(), JSON.stringify(cleanTags(tags)), text, JSON.stringify(skills), notes, parentId, note);
   const id = Number(info.lastInsertRowid);
   const stored = `${id}-${safe}`;
   fs.writeFileSync(path.join(RESUME_DIR, stored), buffer);
@@ -61,9 +63,9 @@ export function updateResume(id, { name, tags, extraSkills, rejectedSkills, note
   const r = getResume(id);
   if (!r) throw new Error('Resume not found');
   const list = (v, cur) => (Array.isArray(v) ? [...new Set(v.map((x) => String(x).trim()).filter(Boolean))] : cur);
-  getDb().prepare('UPDATE resumes SET name = ?, tags = ?, extra_skills = ?, rejected_skills = ?, notes = ?, reviewed_at = COALESCE(?, reviewed_at) WHERE id = ?')
+  getDb().prepare('UPDATE resumes SET name = ?, tags = ?, extra_skills = ?, rejected_skills = ?, notes = ?, reviewed_at = COALESCE(?, reviewed_at) WHERE id = ? AND profile_id = ?')
     .run(name ?? r.name, JSON.stringify(cleanTags(tags ?? r.tags)), JSON.stringify(list(extraSkills, r.extraSkills)), JSON.stringify(list(rejectedSkills, r.rejectedSkills)),
-      notes ?? r.notes, reviewed ? now() : null, id);
+      notes ?? r.notes, reviewed ? now() : null, id, activeProfileId());
   bumpStamp();
   return getResume(id);
 }
@@ -71,7 +73,7 @@ export function updateResume(id, { name, tags, extraSkills, rejectedSkills, note
 // Everything the review screen needs: the extracted text, each detected skill with the line it
 // was found on, and education facts proposed from the text (compared with the current profile).
 export function resumeReview(id, profile) {
-  const row = getDb().prepare('SELECT * FROM resumes WHERE id = ?').get(id);
+  const row = getDb().prepare('SELECT * FROM resumes WHERE id = ? AND profile_id = ?').get(id, activeProfileId());
   if (!row) return null;
   const r = toResume(row);
   const text = row.text || '';
@@ -80,11 +82,13 @@ export function resumeReview(id, profile) {
 }
 
 export function deleteResume(id) {
-  const f = resumeFilePath(id);
+  const pid = activeProfileId();
+  const f = resumeFilePath(id, pid);
+  if (!f) throw new Error('Resume not found');
   const db = getDb();
-  db.prepare('UPDATE tracker SET resume_id = NULL WHERE resume_id = ?').run(id);
-  db.prepare('DELETE FROM resume_defaults WHERE resume_id = ?').run(id);
-  db.prepare('DELETE FROM resumes WHERE id = ?').run(id);
+  db.prepare('UPDATE tracker SET resume_id = NULL WHERE resume_id = ? AND profile_id = ?').run(id, pid);
+  db.prepare('DELETE FROM resume_defaults WHERE resume_id = ? AND profile_id = ?').run(id, pid);
+  db.prepare('DELETE FROM resumes WHERE id = ? AND profile_id = ?').run(id, pid);
   if (f && fs.existsSync(f.file)) fs.unlinkSync(f.file);
   bumpStamp();
 }
@@ -100,14 +104,16 @@ export function createTailoredCopy(id, { name, tags, checklist = [] }) {
   return addResume({ buffer, filename: r.filename, name: name || `${r.name} (tailored)`, tags: tags || r.tags, parentId: id, notes });
 }
 
-export function getDefaults() {
-  return getDb().prepare('SELECT * FROM resume_defaults').all();
+export function getDefaults(pid = activeProfileId()) {
+  return getDb().prepare('SELECT role_category, industry, resume_id FROM resume_defaults WHERE profile_id = ?').all(pid);
 }
 export function setDefault(roleCategory, industry, resumeId) {
   const db = getDb();
-  if (!resumeId) db.prepare('DELETE FROM resume_defaults WHERE role_category = ? AND industry = ?').run(roleCategory, industry);
-  else db.prepare(`INSERT INTO resume_defaults (role_category, industry, resume_id) VALUES (?, ?, ?)
-    ON CONFLICT(role_category, industry) DO UPDATE SET resume_id = excluded.resume_id`).run(roleCategory, industry, resumeId);
+  const pid = activeProfileId();
+  if (resumeId && !getResume(resumeId, pid)) throw new Error('Resume not found');
+  if (!resumeId) db.prepare('DELETE FROM resume_defaults WHERE role_category = ? AND industry = ? AND profile_id = ?').run(roleCategory, industry, pid);
+  else db.prepare(`INSERT INTO resume_defaults (profile_id, role_category, industry, resume_id) VALUES (?, ?, ?, ?)
+    ON CONFLICT(profile_id, role_category, industry) DO UPDATE SET resume_id = excluded.resume_id`).run(pid, roleCategory, industry, resumeId);
   bumpStamp();
 }
 

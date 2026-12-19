@@ -63,15 +63,13 @@ export const bumpStamp = () => { stamp = Date.now() + Math.random(); };
 const profileSample = path.join(ROOT, 'config', DEMO ? 'profile.demo.json' : 'profile.sample.json');
 const sourcesSample = path.join(ROOT, 'config', DEMO ? 'sources.demo.json' : 'sources.sample.json');
 
-export function getProfile() {
-  const p = readJson(PROFILE_PATH, profileSample);
-  const base = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'profile.sample.json'), 'utf8'));
-  return deepDefaults(p, base);
-}
-export function saveProfile(p) {
-  delete p._note;
-  writeJson(PROFILE_PATH, p);
-  bumpStamp();
+// Profiles live in the database (one row per person; see src/profiles.js). data/profile.json is
+// the pre-profiles format: it is read once, by the migration that creates the first profile, and
+// then kept untouched as a backup.
+export { getProfile, saveProfile } from './profiles.js';
+export function loadLegacyProfile() {
+  const file = fs.existsSync(PROFILE_PATH) ? PROFILE_PATH : profileSample;
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
 export function getSourcesConfig() {
@@ -96,15 +94,4 @@ export function mergeSampleSources(cfg, sample, save) {
 }
 export function saveSourcesConfig(cfg) {
   writeJson(SOURCES_PATH, cfg);
-}
-
-function deepDefaults(obj, defaults) {
-  if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) return obj;
-  const out = { ...obj };
-  for (const [k, v] of Object.entries(defaults)) {
-    if (k === '_note') continue;
-    if (!(k in out)) out[k] = structuredClone(v);
-    else if (v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object') out[k] = deepDefaults(out[k], v);
-  }
-  return out;
 }

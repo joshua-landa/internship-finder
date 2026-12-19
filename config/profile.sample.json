@@ -1,11 +1,15 @@
 {
-  "_note": "Copied to data/profile.json on first run; edit in the Profile tab. null means 'not configured': requirements that depend on it show as Needs review, never guessed.",
+  "_note": "Defaults for every profile (profiles are stored in the database and edited in Settings). null means 'not configured': requirements that depend on it show as Needs review, never guessed.",
   "name": "",
   "email": "",
-  "links": { "linkedin": "", "github": "", "portfolio": "" },
-
+  "links": {
+    "linkedin": "",
+    "github": "",
+    "portfolio": ""
+  },
   "school": "",
   "major": "",
+  "discipline": null,
   "minors": [],
   "degreeLevel": "bachelor",
   "currentlyEnrolled": true,
@@ -13,38 +17,56 @@
   "currentYear": null,
   "expectedGraduation": null,
   "gpa": null,
-
   "workAuthorizedUS": null,
   "needsSponsorship": null,
   "usCitizen": null,
   "usPerson": null,
   "hasClearance": null,
   "clearanceEligible": null,
-
   "willingToRelocate": null,
   "preferredLocations": [],
   "remoteOk": true,
-  "countries": ["United States"],
-
+  "countries": [
+    "United States"
+  ],
   "experience": {
     "professionalYears": null,
     "priorInternships": null,
     "skills": [],
+    "coursework": [],
     "projects": [],
     "notes": ""
   },
-
   "preferences": {
-    "categories": { "fde": 1.0, "swe": 0.8, "data": 0.75, "quant": 0.7, "systems": 0.65, "finops": 0.3 },
-    "industries": { "defense": 1.0, "finance": 0.85, "ai": 0.8, "tech": 0.6 }
+    "categories": {
+      "fde": 1,
+      "swe": 0.8,
+      "data": 0.75,
+      "quant": 0.7,
+      "systems": 0.65,
+      "finops": 0.3,
+      "ee": 0.2,
+      "othertech": 0.2
+    },
+    "roles": {},
+    "industries": {
+      "defense": 1,
+      "finance": 0.85,
+      "ai": 0.8,
+      "tech": 0.6
+    },
+    "weights": null
   },
-
-  "scan": { "intervalHours": 0 },
-
+  "scan": {
+    "intervalHours": 0
+  },
   "application": {
     "storeSensitiveAnswers": false,
     "savedAnswers": [
-      { "question": "Why are you interested in this role?", "answer": "" }
+      {
+        "question": "Why are you interested in this role?",
+        "answer": ""
+      }
     ]
   }
 }

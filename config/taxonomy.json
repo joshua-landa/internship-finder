@@ -1,5 +1,5 @@
 {
-  "_note": "Title synonyms, skills and majors used by matching. Edit freely; no code changes needed. Phrases match case-insensitively on word boundaries.",
+  "_note": "Title synonyms, roles, skills and majors used by matching. Edit freely; no code changes needed. Phrases match case-insensitively on word boundaries. roleCategories are the broad families used for ranking; roles are the finer, overlapping categories shown in the Role filter.",
   "internshipMarkers": [
     "intern",
     "internship",
@@ -42,7 +42,8 @@
         "solutions architect",
         "customer success engineer",
         "integration engineer"
-      ]
+      ],
+      "discipline": "cs"
     },
     "swe": {
       "label": "Software / systems",
@@ -81,7 +82,8 @@
         "information technology",
         "it intern",
         "embedded"
-      ]
+      ],
+      "discipline": "cs"
     },
     "data": {
       "label": "Data / analytics",
@@ -107,7 +109,8 @@
         "analytics",
         "data quality",
         "data operations"
-      ]
+      ],
+      "discipline": "cs"
     },
     "quant": {
       "label": "Quant / finance tech",
@@ -124,7 +127,8 @@
         "fraud",
         "strategist",
         "algorithmic"
-      ]
+      ],
+      "discipline": "cs"
     },
     "systems": {
       "label": "Systems / modeling / OR",
@@ -165,6 +169,19 @@
         "strategy & operations",
         "strategy and operations"
       ]
+    },
+    "ee": {
+      "label": "Electrical / hardware",
+      "roleFit": 0.6,
+      "discipline": "ee",
+      "titles": [],
+      "fromRoles": true
+    },
+    "othertech": {
+      "label": "Other technical",
+      "roleFit": 0.3,
+      "titles": [],
+      "fromRoles": true
     }
   },
   "industries": {
@@ -234,6 +251,92 @@
     "tech": {
       "label": "Tech",
       "keywords": []
+    },
+    "energy": {
+      "label": "Energy / utilities",
+      "secondary": true,
+      "keywords": [
+        "electric utility",
+        "utilities",
+        "utility",
+        "power grid",
+        "electric grid",
+        "renewable energy",
+        "renewables",
+        "solar",
+        "wind energy",
+        "energy storage",
+        "transmission and distribution",
+        "substation",
+        "substations",
+        "power generation",
+        "nuclear",
+        "clean energy",
+        "decarbonization",
+        "battery storage",
+        "microgrid",
+        "power plant"
+      ]
+    },
+    "electronics": {
+      "label": "Semiconductors / electronics",
+      "secondary": true,
+      "keywords": [
+        "semiconductor",
+        "semiconductors",
+        "silicon",
+        "wafer",
+        "integrated circuit",
+        "integrated circuits",
+        "chip design",
+        "chips",
+        "electronics",
+        "pcb",
+        "printed circuit board",
+        "analog",
+        "fpga",
+        "asic",
+        "consumer electronics",
+        "electronic components"
+      ]
+    },
+    "robotics": {
+      "label": "Robotics / automation",
+      "secondary": true,
+      "keywords": [
+        "robotics",
+        "robot",
+        "robots",
+        "industrial automation",
+        "factory automation",
+        "autonomous",
+        "mechatronics",
+        "plc",
+        "motion control",
+        "drone",
+        "drones",
+        "uav",
+        "actuators",
+        "manipulation"
+      ]
+    },
+    "automotive": {
+      "label": "Automotive / EV",
+      "secondary": true,
+      "keywords": [
+        "electric vehicle",
+        "electric vehicles",
+        "automotive",
+        "vehicle",
+        "vehicles",
+        "powertrain",
+        "battery pack",
+        "ev charging",
+        "drivetrain",
+        "chassis",
+        "adas",
+        "autonomous driving"
+      ]
     }
   },
   "quantEvidence": [
@@ -270,7 +373,11 @@
         "electrical engineering",
         "ee",
         "electrical and computer engineering",
-        "ece"
+        "ece",
+        "electrical and electronics engineering",
+        "electrical & computer engineering",
+        "electronics engineering",
+        "electrical engineering technology"
       ],
       "Mathematics": [
         "mathematics",
@@ -298,6 +405,11 @@
       ],
       "Engineering (general)": [
         "engineering"
+      ],
+      "Mechatronics": [
+        "mechatronics",
+        "mechatronics engineering",
+        "robotics engineering"
       ]
     },
     "broad": [
@@ -591,6 +703,129 @@
     "Terraform": [
       "terraform",
       "infrastructure as code"
+    ],
+    "Simulink": [
+      "simulink"
+    ],
+    "LabVIEW": [
+      "labview"
+    ],
+    "Verilog": [
+      "verilog"
+    ],
+    "SystemVerilog": [
+      "systemverilog",
+      "system verilog"
+    ],
+    "VHDL": [
+      "vhdl"
+    ],
+    "FPGA": [
+      "fpga",
+      "fpgas"
+    ],
+    "SPICE": [
+      "spice",
+      "ltspice",
+      "pspice",
+      "hspice"
+    ],
+    "Altium": [
+      "altium",
+      "altium designer"
+    ],
+    "KiCad": [
+      "kicad"
+    ],
+    "PCB Design": [
+      "pcb design",
+      "pcb layout",
+      "printed circuit board",
+      "board layout"
+    ],
+    "Circuit Analysis": [
+      "circuit analysis",
+      "circuit theory",
+      "electric circuits",
+      "circuits analysis"
+    ],
+    "Analog Design": [
+      "analog design",
+      "analog circuit",
+      "analog circuits",
+      "analog electronics"
+    ],
+    "Digital Logic": [
+      "digital logic",
+      "digital design",
+      "digital circuits",
+      "logic design"
+    ],
+    "Oscilloscope": [
+      "oscilloscope",
+      "oscilloscopes"
+    ],
+    "Soldering": [
+      "soldering",
+      "solder"
+    ],
+    "PLC": [
+      "plc",
+      "plcs",
+      "programmable logic controller",
+      "programmable logic controllers",
+      "ladder logic"
+    ],
+    "Control Systems": [
+      "control systems",
+      "control theory",
+      "feedback control",
+      "pid control",
+      "pid controller",
+      "controls engineering"
+    ],
+    "Power Electronics": [
+      "power electronics",
+      "dc-dc converter",
+      "dc-dc converters",
+      "inverter design",
+      "power converter design"
+    ],
+    "Power Systems": [
+      "power systems",
+      "power system analysis",
+      "load flow",
+      "power flow analysis",
+      "power system protection"
+    ],
+    "Signal Processing": [
+      "signal processing",
+      "digital signal processing",
+      "dsp"
+    ],
+    "RF Design": [
+      "rf design",
+      "rf circuits",
+      "rf engineering",
+      "antenna design",
+      "microwave engineering"
+    ],
+    "Microcontrollers": [
+      "microcontroller",
+      "microcontrollers",
+      "mcu",
+      "arduino",
+      "stm32",
+      "raspberry pi"
+    ],
+    "Electromagnetics": [
+      "electromagnetics",
+      "electromagnetic theory",
+      "electromagnetic fields"
+    ],
+    "AutoCAD": [
+      "autocad",
+      "autocad electrical"
     ]
   },
   "adjacentSkills": {
@@ -724,6 +959,78 @@
       "AWS",
       "GCP",
       "Azure"
+    ],
+    "Verilog": [
+      "SystemVerilog",
+      "VHDL",
+      "Digital Logic"
+    ],
+    "SystemVerilog": [
+      "Verilog"
+    ],
+    "VHDL": [
+      "Verilog",
+      "SystemVerilog"
+    ],
+    "FPGA": [
+      "Verilog",
+      "VHDL",
+      "Digital Logic"
+    ],
+    "Altium": [
+      "KiCad",
+      "PCB Design"
+    ],
+    "KiCad": [
+      "Altium",
+      "PCB Design"
+    ],
+    "PCB Design": [
+      "Altium",
+      "KiCad"
+    ],
+    "SPICE": [
+      "Circuit Analysis",
+      "Analog Design"
+    ],
+    "Analog Design": [
+      "Circuit Analysis",
+      "SPICE"
+    ],
+    "Simulink": [
+      "MATLAB",
+      "Control Systems"
+    ],
+    "Control Systems": [
+      "MATLAB",
+      "Simulink"
+    ],
+    "PLC": [
+      "Control Systems"
+    ],
+    "Power Electronics": [
+      "Circuit Analysis",
+      "Analog Design"
+    ],
+    "Power Systems": [
+      "Circuit Analysis",
+      "MATLAB"
+    ],
+    "Signal Processing": [
+      "MATLAB",
+      "Python"
+    ],
+    "RF Design": [
+      "Electromagnetics",
+      "Signal Processing"
+    ],
+    "Microcontrollers": [
+      "Embedded",
+      "C"
+    ],
+    "LabVIEW": [
+      "MATLAB",
+      "Python"
     ]
   },
   "learnableSkills": [
@@ -739,7 +1046,12 @@
     "Pandas",
     "HTML/CSS",
     "CI/CD",
-    "dbt"
+    "dbt",
+    "Oscilloscope",
+    "Soldering",
+    "LabVIEW",
+    "KiCad",
+    "AutoCAD"
   ],
   "hardwareTitleWords": [
     "electrical",
@@ -792,5 +1104,1168 @@
     "perception",
     "simulation",
     "gnc"
+  ],
+  "roleGroups": [
+    {
+      "key": "cs",
+      "label": "Computer Science",
+      "roles": [
+        "fdse",
+        "swe",
+        "backend",
+        "frontend",
+        "fullstack",
+        "ai_ml",
+        "data_science",
+        "data_eng",
+        "data_analytics",
+        "cyber",
+        "devops",
+        "embedded_sw"
+      ]
+    },
+    {
+      "key": "ee",
+      "label": "Electrical Engineering",
+      "roles": [
+        "ee_power",
+        "ee_powerelec",
+        "ee_circuits",
+        "ee_controls",
+        "hardware",
+        "embedded_systems",
+        "fpga",
+        "semiconductor",
+        "dsp",
+        "rf",
+        "ee_test",
+        "pcb"
+      ]
+    },
+    {
+      "key": "other",
+      "label": "Other Technical Opportunities",
+      "roles": [
+        "systems_eng",
+        "solutions_eng",
+        "product_mgmt",
+        "product_design",
+        "consulting",
+        "operations",
+        "quant",
+        "bi",
+        "tech_analyst",
+        "early_talent",
+        "modeling",
+        "tpm",
+        "finops"
+      ]
+    }
+  ],
+  "roles": {
+    "fdse": {
+      "label": "Forward Deployed Software Engineering",
+      "aliasOf": "fde",
+      "titles": [
+        "forward deployed",
+        "deployment strategist",
+        "deployed engineer",
+        "fdse",
+        "fde"
+      ]
+    },
+    "swe": {
+      "label": "Software Engineering",
+      "aliasOf": "swe"
+    },
+    "backend": {
+      "label": "Backend Engineering",
+      "category": "swe",
+      "titles": [
+        "backend",
+        "back end",
+        "back-end",
+        "server side",
+        "api engineer",
+        "distributed systems"
+      ]
+    },
+    "frontend": {
+      "label": "Frontend Engineering",
+      "category": "swe",
+      "titles": [
+        "frontend",
+        "front end",
+        "front-end",
+        "ui engineer",
+        "web developer",
+        "web engineer",
+        "web development"
+      ]
+    },
+    "fullstack": {
+      "label": "Full Stack Engineering",
+      "category": "swe",
+      "titles": [
+        "full stack",
+        "full-stack",
+        "fullstack"
+      ]
+    },
+    "ai_ml": {
+      "label": "AI / Machine Learning",
+      "category": "data",
+      "titles": [
+        "machine learning",
+        "ml engineer",
+        "ml",
+        "ai engineer",
+        "applied ai",
+        "artificial intelligence",
+        "deep learning",
+        "computer vision",
+        "nlp",
+        "ai research",
+        "ai/ml",
+        "llm",
+        "ai",
+        "applied scientist",
+        "research scientist"
+      ]
+    },
+    "data_science": {
+      "label": "Data Science",
+      "category": "data",
+      "titles": [
+        "data science",
+        "data scientist",
+        "decision science"
+      ]
+    },
+    "data_eng": {
+      "label": "Data Engineering",
+      "category": "data",
+      "titles": [
+        "data engineer",
+        "data engineering",
+        "analytics engineer",
+        "data platform",
+        "data infrastructure"
+      ]
+    },
+    "data_analytics": {
+      "label": "Data Analytics",
+      "category": "data",
+      "titles": [
+        "data analyst",
+        "data analytics",
+        "analytics",
+        "business analytics",
+        "data quality",
+        "data operations"
+      ]
+    },
+    "cyber": {
+      "label": "Cybersecurity",
+      "category": "swe",
+      "titles": [
+        "security engineer",
+        "cybersecurity",
+        "cyber security",
+        "cyber",
+        "information security",
+        "infosec",
+        "security analyst",
+        "application security",
+        "offensive security",
+        "penetration",
+        "threat",
+        "vulnerability",
+        "security operations"
+      ]
+    },
+    "devops": {
+      "label": "DevOps / Cloud Engineering",
+      "category": "swe",
+      "titles": [
+        "devops",
+        "cloud engineer",
+        "cloud engineering",
+        "site reliability",
+        "sre",
+        "infrastructure engineer",
+        "platform engineer",
+        "cloud infrastructure",
+        "cloud operations",
+        "production engineer"
+      ]
+    },
+    "embedded_sw": {
+      "label": "Embedded Software",
+      "category": "swe",
+      "titles": [
+        "embedded software",
+        "firmware",
+        "embedded developer",
+        "embedded systems software",
+        "embedded c",
+        "flight software"
+      ]
+    },
+    "ee_power": {
+      "label": "Power & Energy Systems",
+      "category": "ee",
+      "featured": true,
+      "titles": [
+        "power systems",
+        "power system",
+        "power engineer",
+        "power engineering",
+        "grid",
+        "substation",
+        "transmission planning",
+        "electric transmission",
+        "power transmission",
+        "power distribution",
+        "distribution engineer",
+        "distribution engineering",
+        "protection engineer",
+        "protection and control",
+        "protection & control",
+        "relay",
+        "energy systems",
+        "electric utility",
+        "utility engineer",
+        "power plant",
+        "renewable",
+        "renewables",
+        "solar",
+        "wind energy",
+        "power generation",
+        "power & energy",
+        "power and energy",
+        "interconnection",
+        "microgrid",
+        "energy storage",
+        "scada"
+      ],
+      "titleExclude": [
+        "software"
+      ],
+      "keywords": [
+        "power grid",
+        "electric grid",
+        "grid-scale",
+        "grid integration",
+        "grid modernization",
+        "power transmission",
+        "transmission and distribution",
+        "distribution system",
+        "distribution systems",
+        "power distribution",
+        "substation",
+        "substations",
+        "scada",
+        "power generation",
+        "protection systems",
+        "protective relay",
+        "protective relays",
+        "protective relaying",
+        "relay protection",
+        "power flow",
+        "load flow",
+        "short circuit analysis",
+        "arc flash",
+        "interconnection studies",
+        "nerc",
+        "pss/e",
+        "psse",
+        "etap",
+        "medium voltage",
+        "switchgear",
+        "electric utility",
+        "utility-scale",
+        "microgrid",
+        "microgrids",
+        "power systems",
+        "power system",
+        "battery energy storage",
+        "power plant",
+        "generation interconnection",
+        "renewable integration"
+      ],
+      "weakKeywords": [
+        "utilities",
+        "utility",
+        "renewable energy",
+        "renewables",
+        "solar",
+        "wind energy",
+        "energy storage",
+        "decarbonization",
+        "clean energy",
+        "high voltage"
+      ],
+      "requireStrong": true
+    },
+    "ee_powerelec": {
+      "label": "Power Electronics",
+      "category": "ee",
+      "featured": true,
+      "titles": [
+        "power electronics",
+        "power electronic",
+        "inverter",
+        "inverters",
+        "converter",
+        "motor drive",
+        "motor drives",
+        "motor control",
+        "battery management",
+        "bms",
+        "ev charging",
+        "charging",
+        "charger",
+        "power conversion",
+        "high voltage",
+        "power supply",
+        "power supplies",
+        "traction"
+      ],
+      "titleExclude": [
+        "software"
+      ],
+      "keywords": [
+        "power electronics",
+        "inverter",
+        "inverters",
+        "dc-dc",
+        "dc/dc",
+        "ac-dc",
+        "ac/dc",
+        "dc-ac",
+        "motor drive",
+        "motor drives",
+        "battery management",
+        "battery management system",
+        "bms",
+        "ev charging",
+        "charger design",
+        "onboard charger",
+        "mosfet",
+        "mosfets",
+        "igbt",
+        "igbts",
+        "sic",
+        "silicon carbide",
+        "gan",
+        "gallium nitride",
+        "gate driver",
+        "gate drivers",
+        "power converter",
+        "power converters",
+        "power conversion",
+        "magnetics design",
+        "switching power supply",
+        "switch-mode",
+        "switched-mode",
+        "smps",
+        "pfc",
+        "power factor correction",
+        "power stage",
+        "buck converter",
+        "boost converter",
+        "flyback",
+        "traction inverter"
+      ],
+      "weakKeywords": [
+        "converter",
+        "converters",
+        "power supply",
+        "power supplies",
+        "battery pack",
+        "high voltage",
+        "motor control",
+        "thermal management"
+      ],
+      "requireStrong": true
+    },
+    "ee_circuits": {
+      "label": "Electronics & Circuit Design",
+      "category": "ee",
+      "featured": true,
+      "titles": [
+        "circuit",
+        "circuits",
+        "analog",
+        "mixed signal",
+        "mixed-signal",
+        "electronics engineer",
+        "electronics engineering",
+        "electronics design",
+        "electronic design",
+        "electronics",
+        "board design",
+        "schematic",
+        "ic design",
+        "analog ic",
+        "electrical design"
+      ],
+      "titleExclude": [
+        "sales",
+        "marketing",
+        "software"
+      ],
+      "keywords": [
+        "analog circuit",
+        "analog circuits",
+        "analog design",
+        "digital circuit",
+        "digital circuits",
+        "circuit design",
+        "circuit board",
+        "schematic",
+        "schematics",
+        "schematic capture",
+        "circuit simulation",
+        "altium",
+        "kicad",
+        "spice",
+        "ltspice",
+        "pspice",
+        "hspice",
+        "mixed signal",
+        "mixed-signal",
+        "orcad",
+        "board bring-up",
+        "bring-up",
+        "signal integrity",
+        "op-amp",
+        "op-amps",
+        "operational amplifier",
+        "amplifier design",
+        "printed circuit board",
+        "pcb",
+        "pcba",
+        "analog front end",
+        "adc",
+        "dac"
+      ],
+      "weakKeywords": [
+        "oscilloscope",
+        "oscilloscopes",
+        "multimeter",
+        "soldering",
+        "cadence",
+        "breadboard",
+        "electronics",
+        "electronic components",
+        "lab equipment"
+      ],
+      "requireStrong": true
+    },
+    "ee_controls": {
+      "label": "Control Systems & Robotics",
+      "category": "ee",
+      "featured": true,
+      "titles": [
+        "controls engineer",
+        "controls engineering",
+        "control systems",
+        "control system",
+        "control engineer",
+        "controls intern",
+        "controls",
+        "robotics",
+        "robotic",
+        "mechatronics",
+        "motion control",
+        "automation & controls",
+        "automation and controls",
+        "controls & automation",
+        "controls and automation",
+        "plc",
+        "industrial automation",
+        "autonomous systems"
+      ],
+      "titleExclude": [
+        "financial",
+        "internal",
+        "accounting",
+        "compliance",
+        "sox",
+        "audit",
+        "export",
+        "trade",
+        "quality",
+        "inventory",
+        "document",
+        "access",
+        "production control",
+        "cost",
+        "software"
+      ],
+      "keywords": [
+        "feedback control",
+        "control systems",
+        "control system",
+        "control theory",
+        "controls engineering",
+        "plc",
+        "plcs",
+        "programmable logic controller",
+        "pid",
+        "pid control",
+        "motion control",
+        "mechatronics",
+        "simulink",
+        "ladder logic",
+        "servo",
+        "servos",
+        "kalman filter",
+        "state estimation",
+        "industrial automation",
+        "factory automation",
+        "autonomous systems",
+        "control loop",
+        "control loops",
+        "hmi",
+        "robotic systems",
+        "actuators",
+        "model predictive control",
+        "system identification"
+      ],
+      "weakKeywords": [
+        "matlab",
+        "robotics",
+        "robot",
+        "robots",
+        "automation",
+        "ros",
+        "sensors",
+        "embedded"
+      ],
+      "requireStrong": true
+    },
+    "hardware": {
+      "label": "Hardware Engineering",
+      "category": "ee",
+      "titles": [
+        "hardware engineer",
+        "hardware engineering",
+        "hardware design",
+        "hardware development",
+        "hardware intern",
+        "hardware",
+        "electrical engineer",
+        "electrical engineering",
+        "electrical",
+        "ee intern",
+        "electronics engineer",
+        "avionics electrical",
+        "avionics"
+      ],
+      "titleExclude": [
+        "software",
+        "sales",
+        "marketing",
+        "store",
+        "firmware engineer"
+      ],
+      "keywords": [
+        "electrical engineering",
+        "electrical and computer engineering",
+        "hardware design",
+        "hardware development",
+        "electronic hardware",
+        "electrical design",
+        "wire harness",
+        "harness design"
+      ],
+      "minKeywords": 2,
+      "requireStrong": true
+    },
+    "embedded_systems": {
+      "label": "Embedded Systems",
+      "category": "ee",
+      "titles": [
+        "embedded systems",
+        "embedded hardware",
+        "embedded electrical",
+        "embedded engineer",
+        "embedded",
+        "microcontroller",
+        "microcontrollers"
+      ],
+      "titleExclude": [
+        "software",
+        "developer",
+        "firmware"
+      ],
+      "keywords": [
+        "microcontroller",
+        "microcontrollers",
+        "mcu",
+        "embedded systems",
+        "embedded hardware",
+        "arm cortex",
+        "stm32",
+        "arduino",
+        "rtos",
+        "spi",
+        "i2c",
+        "uart",
+        "can bus"
+      ],
+      "minKeywords": 3,
+      "requireStrong": true
+    },
+    "fpga": {
+      "label": "FPGA / Digital Design",
+      "category": "ee",
+      "titles": [
+        "fpga",
+        "asic",
+        "rtl",
+        "digital design",
+        "digital ic",
+        "design verification",
+        "digital logic",
+        "vlsi",
+        "physical design",
+        "soc design",
+        "logic design",
+        "silicon design"
+      ],
+      "keywords": [
+        "fpga",
+        "fpgas",
+        "asic",
+        "rtl",
+        "verilog",
+        "vhdl",
+        "systemverilog",
+        "design verification",
+        "uvm",
+        "digital logic",
+        "digital design",
+        "vivado",
+        "quartus",
+        "timing closure",
+        "xilinx"
+      ],
+      "minKeywords": 2,
+      "requireStrong": true
+    },
+    "semiconductor": {
+      "label": "Semiconductor Engineering",
+      "category": "ee",
+      "titles": [
+        "semiconductor",
+        "silicon",
+        "wafer",
+        "lithography",
+        "process integration",
+        "device engineer",
+        "device engineering",
+        "yield engineer",
+        "cleanroom",
+        "thin film",
+        "etch",
+        "packaging engineer",
+        "post-silicon"
+      ],
+      "titleExclude": [
+        "software",
+        "valley"
+      ],
+      "keywords": [
+        "semiconductor",
+        "semiconductors",
+        "wafer",
+        "wafers",
+        "lithography",
+        "cmos",
+        "cleanroom",
+        "clean room",
+        "etch",
+        "deposition",
+        "thin film",
+        "device physics",
+        "fabrication process",
+        "tsmc",
+        "post-silicon",
+        "silicon validation",
+        "tapeout",
+        "tape-out"
+      ],
+      "minKeywords": 3,
+      "requireStrong": true
+    },
+    "dsp": {
+      "label": "Signal Processing",
+      "category": "ee",
+      "titles": [
+        "signal processing",
+        "dsp",
+        "digital signal",
+        "radar signal"
+      ],
+      "titleExclude": [
+        "trading",
+        "market",
+        "social"
+      ],
+      "keywords": [
+        "signal processing",
+        "digital signal processing",
+        "dsp",
+        "fft",
+        "filter design",
+        "digital filters",
+        "radar signal processing",
+        "beamforming",
+        "estimation theory",
+        "sampling theory",
+        "spectral analysis"
+      ],
+      "minKeywords": 2,
+      "requireStrong": true
+    },
+    "rf": {
+      "label": "RF / Communications",
+      "category": "ee",
+      "titles": [
+        "rf",
+        "radio frequency",
+        "antenna",
+        "antennas",
+        "microwave",
+        "wireless",
+        "radar",
+        "communications engineer",
+        "communication systems",
+        "communications systems",
+        "comms engineer",
+        "satcom",
+        "rfic",
+        "telecommunications engineer"
+      ],
+      "titleExclude": [
+        "software",
+        "marketing",
+        "corporate communications",
+        "public relations"
+      ],
+      "keywords": [
+        "rf",
+        "radio frequency",
+        "antenna",
+        "antennas",
+        "microwave",
+        "link budget",
+        "spectrum analyzer",
+        "vector network analyzer",
+        "vna",
+        "phased array",
+        "transceiver",
+        "transceivers",
+        "rf design",
+        "mmwave",
+        "impedance matching",
+        "emi",
+        "emc",
+        "satcom"
+      ],
+      "minKeywords": 2,
+      "requireStrong": true
+    },
+    "ee_test": {
+      "label": "Electrical Test Engineering",
+      "category": "ee",
+      "titles": [
+        "electrical test",
+        "hardware test",
+        "electronics test",
+        "hardware validation",
+        "electrical validation",
+        "hardware verification"
+      ],
+      "weakTitles": [
+        "test engineer",
+        "test engineering",
+        "validation engineer",
+        "test technician",
+        "test intern",
+        "verification engineer",
+        "test & validation",
+        "test and validation"
+      ],
+      "titleExclude": [
+        "software",
+        "sdet",
+        "automation engineer",
+        "qa",
+        "flight test",
+        "web",
+        "game"
+      ],
+      "keywords": [
+        "oscilloscope",
+        "oscilloscopes",
+        "labview",
+        "test fixture",
+        "test fixtures",
+        "hardware-in-the-loop",
+        "hil",
+        "automated test equipment",
+        "multimeter",
+        "electrical testing",
+        "daq",
+        "teststand",
+        "electronic load",
+        "spectrum analyzer"
+      ],
+      "minKeywords": 2,
+      "weakKeywords": [
+        "circuit",
+        "circuits",
+        "pcb",
+        "power supply",
+        "data acquisition"
+      ],
+      "requireStrong": true
+    },
+    "pcb": {
+      "label": "PCB Design",
+      "category": "ee",
+      "titles": [
+        "pcb",
+        "printed circuit",
+        "layout engineer",
+        "board layout",
+        "pcba",
+        "pcb design"
+      ],
+      "keywords": [
+        "pcb layout",
+        "board layout",
+        "altium",
+        "allegro",
+        "pads layout",
+        "orcad",
+        "gerber",
+        "pcb design",
+        "printed circuit board",
+        "stack-up",
+        "stackup",
+        "dfm"
+      ],
+      "minKeywords": 2,
+      "requireStrong": true
+    },
+    "systems_eng": {
+      "label": "Systems Engineering",
+      "category": "systems",
+      "titles": [
+        "systems engineer",
+        "systems engineering",
+        "system engineer",
+        "systems integration",
+        "mbse",
+        "systems design engineer"
+      ]
+    },
+    "solutions_eng": {
+      "label": "Solutions Engineering",
+      "category": "fde",
+      "titles": [
+        "solutions engineer",
+        "solution engineer",
+        "solutions architect",
+        "sales engineer",
+        "customer engineer",
+        "technical solutions",
+        "presales",
+        "pre-sales",
+        "field engineer",
+        "implementation engineer",
+        "customer success engineer"
+      ]
+    },
+    "product_mgmt": {
+      "label": "Product Management",
+      "category": "othertech",
+      "titles": [
+        "product manager",
+        "product management",
+        "associate product manager",
+        "apm",
+        "product owner",
+        "product strategy"
+      ]
+    },
+    "product_design": {
+      "label": "Product Design",
+      "category": "othertech",
+      "titles": [
+        "product designer",
+        "product design",
+        "ux designer",
+        "ui/ux",
+        "ux/ui",
+        "ux design",
+        "user experience",
+        "interaction design",
+        "ux research",
+        "ui designer",
+        "visual designer"
+      ],
+      "titleExclude": [
+        "engineer",
+        "engineering",
+        "mechanical"
+      ]
+    },
+    "consulting": {
+      "label": "Technical Consulting",
+      "category": "othertech",
+      "titles": [
+        "technical consultant",
+        "technology consultant",
+        "technology consulting",
+        "consulting",
+        "consultant",
+        "technology advisory",
+        "digital consulting"
+      ]
+    },
+    "operations": {
+      "label": "Operations",
+      "category": "othertech",
+      "titles": [
+        "business operations",
+        "operations intern",
+        "operations internship",
+        "operations analyst",
+        "operations associate",
+        "strategy & operations",
+        "strategy and operations",
+        "bizops",
+        "operations engineer",
+        "supply chain",
+        "production operations",
+        "manufacturing operations"
+      ],
+      "titleExclude": [
+        "research",
+        "mission",
+        "data operations",
+        "security operations",
+        "cloud operations",
+        "flight operations"
+      ]
+    },
+    "quant": {
+      "label": "Quantitative Finance",
+      "aliasOf": "quant"
+    },
+    "bi": {
+      "label": "Business Intelligence",
+      "category": "data",
+      "titles": [
+        "business intelligence",
+        "bi analyst",
+        "bi developer",
+        "bi engineer",
+        "reporting analyst",
+        "tableau",
+        "power bi"
+      ]
+    },
+    "tech_analyst": {
+      "label": "Technical Analyst",
+      "category": "othertech",
+      "titles": [
+        "technical analyst",
+        "technology analyst",
+        "it analyst",
+        "systems analyst",
+        "technical business analyst",
+        "engineering analyst",
+        "technical program analyst"
+      ]
+    },
+    "early_talent": {
+      "label": "Early Talent / Exploratory Programs",
+      "category": "othertech",
+      "titles": [
+        "early talent",
+        "early career",
+        "rotational",
+        "rotation program",
+        "leadership development program",
+        "explore",
+        "exploratory",
+        "discovery program",
+        "freshman",
+        "sophomore",
+        "first-year",
+        "first year",
+        "insight program",
+        "university program",
+        "student program",
+        "pathways",
+        "apprentice",
+        "apprenticeship",
+        "fellowship",
+        "fellow"
+      ]
+    },
+    "modeling": {
+      "label": "Modeling, Simulation & OR",
+      "category": "systems",
+      "titles": [
+        "modeling and simulation",
+        "modeling & simulation",
+        "simulation",
+        "operations research",
+        "mission analyst",
+        "mission engineer",
+        "guidance navigation",
+        "gnc",
+        "perception",
+        "autonomy"
+      ]
+    },
+    "tpm": {
+      "label": "Technical Program Management",
+      "category": "systems",
+      "titles": [
+        "technical program manager",
+        "program manager",
+        "program management",
+        "project engineer",
+        "project management",
+        "technical project manager"
+      ]
+    },
+    "finops": {
+      "label": "Finance Operations / Analyst",
+      "aliasOf": "finops"
+    }
+  },
+  "skillDomains": {
+    "cs": [
+      "JavaScript",
+      "TypeScript",
+      "React",
+      "Next.js",
+      "HTML/CSS",
+      "Node.js",
+      "FastAPI",
+      "REST APIs",
+      "Docker",
+      "Kubernetes",
+      "Terraform",
+      "CI/CD",
+      "AWS",
+      "GCP",
+      "Azure",
+      "Spark",
+      "Kafka",
+      "Airflow",
+      "dbt",
+      "Snowflake",
+      "NoSQL",
+      "PostgreSQL",
+      "Distributed Systems",
+      "Data Modeling",
+      "ETL",
+      "Pandas",
+      "Deep Learning",
+      "LLMs",
+      "Go",
+      "Rust",
+      "C#",
+      "Java"
+    ],
+    "ee": [
+      "Simulink",
+      "LabVIEW",
+      "Verilog",
+      "SystemVerilog",
+      "VHDL",
+      "FPGA",
+      "SPICE",
+      "Altium",
+      "KiCad",
+      "PCB Design",
+      "Circuit Analysis",
+      "Analog Design",
+      "Digital Logic",
+      "Oscilloscope",
+      "Soldering",
+      "PLC",
+      "Control Systems",
+      "Power Electronics",
+      "Power Systems",
+      "Signal Processing",
+      "RF Design",
+      "Microcontrollers",
+      "Electromagnetics",
+      "AutoCAD"
+    ]
+  },
+  "engineeringTitleWords": [
+    "engineer",
+    "engineering",
+    "engineers",
+    "technician",
+    "scientist",
+    "research",
+    "researcher",
+    "electrical",
+    "hardware",
+    "technical",
+    "design",
+    "designer",
+    "r&d",
+    "lab",
+    "laboratory",
+    "technologist"
+  ],
+  "businessTitleWords": [
+    "finance",
+    "financial",
+    "accounting",
+    "accountant",
+    "marketing",
+    "sales",
+    "business",
+    "legal",
+    "recruiting",
+    "recruiter",
+    "human resources",
+    "hr",
+    "people",
+    "communications",
+    "procurement",
+    "purchasing",
+    "buyer",
+    "supply chain",
+    "tax",
+    "audit",
+    "treasury",
+    "policy",
+    "government affairs",
+    "ehs",
+    "environmental health",
+    "facilities",
+    "real estate",
+    "investor",
+    "brand",
+    "content",
+    "social media"
   ]
 }

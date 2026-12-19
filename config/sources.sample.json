@@ -1,5 +1,5 @@
 {
-  "_note": "Copied to data/sources.json on first run; sources added here later are merged in once (a source you delete stays deleted). type: greenhouse | lever | ashby | careerpage | usajobs. token = the board name in the employer's public job-board URL. priority 0-1 boosts ranking. industries tag the employer for filters. Every enabled source below answered its public API with job data on 2026-12-16.",
+  "_note": "Copied to data/sources.json on first run; sources added here later are merged in once (a source you delete stays deleted). type: greenhouse | lever | ashby | careerpage | usajobs. token = the board name in the employer's public job-board URL. priority 0-1 boosts ranking. industries tag the employer for filters. Every enabled source below answered its public API with job data on 2026-12-16; the EE-focused employers at the end (Lucid Motors, Neuralink, Zipline, Zoox, Redwood Materials, Hermeus, Varda) were verified on 2026-12-18.",
   "requestIntervalMs": 1000,
   "concurrency": 3,
   "sources": [
@@ -49,6 +49,13 @@
     { "id": "gh-affirm", "type": "greenhouse", "token": "affirm", "company": "Affirm", "industries": ["finance"], "priority": 0.6, "enabled": true },
     { "id": "gh-brex", "type": "greenhouse", "token": "brex", "company": "Brex", "industries": ["finance"], "priority": 0.6, "enabled": true },
     { "id": "ashby-ramp", "type": "ashby", "token": "ramp", "company": "Ramp", "industries": ["finance"], "priority": 0.7, "enabled": true },
-    { "id": "usajobs", "type": "usajobs", "token": "intern", "company": "USAJOBS (federal)", "industries": ["defense"], "priority": 0.6, "enabled": false, "options": { "keyword": "student trainee computer science", "hiringPath": "student" } }
+    { "id": "usajobs", "type": "usajobs", "token": "intern", "company": "USAJOBS (federal)", "industries": ["defense"], "priority": 0.6, "enabled": false, "options": { "keyword": "student trainee computer science", "hiringPath": "student" } },
+    { "id": "gh-lucidmotors", "type": "greenhouse", "token": "lucidmotors", "company": "Lucid Motors", "industries": ["automotive", "manufacturing"], "priority": 0.6, "enabled": true },
+    { "id": "gh-neuralink", "type": "greenhouse", "token": "neuralink", "company": "Neuralink", "industries": ["electronics", "robotics"], "priority": 0.6, "enabled": true },
+    { "id": "gh-zipline", "type": "greenhouse", "token": "flyzipline", "company": "Zipline", "industries": ["robotics", "manufacturing"], "priority": 0.6, "enabled": true },
+    { "id": "lever-zoox", "type": "lever", "token": "zoox", "company": "Zoox", "industries": ["automotive", "robotics"], "priority": 0.6, "enabled": true },
+    { "id": "gh-redwoodmaterials", "type": "greenhouse", "token": "redwoodmaterials", "company": "Redwood Materials", "industries": ["energy", "manufacturing"], "priority": 0.6, "enabled": true },
+    { "id": "lever-hermeus", "type": "lever", "token": "hermeus", "company": "Hermeus", "industries": ["defense", "manufacturing"], "priority": 0.6, "enabled": true },
+    { "id": "gh-varda", "type": "greenhouse", "token": "vardaspace", "company": "Varda Space Industries", "industries": ["defense", "manufacturing"], "priority": 0.6, "enabled": true }
   ]
 }

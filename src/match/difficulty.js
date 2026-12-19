@@ -64,7 +64,7 @@ function yearsRequired(text) {
   return best;
 }
 
-export function userSkillSet(profile, resume) {
+export function userSkillSet(profile, resume, taxonomy = null) {
   const map = new Map(); // skill -> where it was demonstrated
   const add = (s, where) => { if (s && !map.has(s)) map.set(s, where); };
   for (const s of profile.experience?.skills || []) add(s, 'your profile');
@@ -72,15 +72,47 @@ export function userSkillSet(profile, resume) {
   if (resume) {
     for (const s of resume.skills || []) add(s, `resume “${resume.name}”`);
   }
+  // Coursework ("Circuit Analysis", "Signals and Systems w/ MATLAB") maps onto known skills.
+  const courses = (profile.experience?.coursework || []).filter(Boolean);
+  if (taxonomy && courses.length) {
+    for (const c of courses) {
+      if (taxonomy.skills[c]) add(c, 'your coursework');
+      for (const s of findSkills(String(c), taxonomy)) add(s.skill, `coursework (${c})`);
+    }
+  }
   return map;
+}
+
+// Which discipline a skill belongs to (null = general, e.g. Python, C, MATLAB, Git).
+export function skillDomain(skill, taxonomy) {
+  for (const [d, list] of Object.entries(taxonomy.skillDomains || {})) if (list.includes(skill)) return d;
+  return null;
+}
+
+// The five user-facing difficulty levels. The internal labels (used by ranking and by the
+// human-labeled evaluation) are unchanged; levels add a split of "Experienced".
+export const LEVELS = ['beginner', 'intermediate', 'advanced', 'competitive', 'unknown'];
+export const LEVEL_LABELS = { beginner: 'Beginner Friendly', intermediate: 'Intermediate', advanced: 'Advanced', competitive: 'Highly Competitive', unknown: 'Unknown' };
+const PHD_REQUIRED = /(ph\.?d\.?|doctoral)\b[^.\n]{0,60}\b(required|must|candidates? only)|currently (pursuing|enrolled in) (a )?ph\.?d/i;
+export function levelFor(d, job) {
+  if (d.label === 'Unclear') return 'unknown';
+  if (d.label === 'Beginner-friendly') return 'beginner';
+  if (d.label === 'Experienced') {
+    const senior = d.evidence.some((e) => e.kind === 'senior');
+    const manyYears = d.yearsRequired !== null && d.yearsRequired >= 3;
+    return senior || manyYears || PHD_REQUIRED.test(d.requiredText || '') ? 'competitive' : 'advanced';
+  }
+  // Stretch: reachable gaps are Intermediate; several hard gaps at once are Advanced.
+  const hardGaps = d.unmet.length;
+  return hardGaps >= 3 || (d.internshipRequired && hardGaps >= 2) ? 'advanced' : 'intermediate';
 }
 
 // "Python, Java, or C++", "one or more of", "such as": the posting wants any one of the listed skills.
 const ANY_OF = /(\bor\b|one or more|such as|e\.g\.|any of|at least one|similar|languages like)/i;
-const RANK = { have: 0, adjacent: 1, learnable: 2, missing: 3 };
+const RANK = { have: 0, adjacent: 1, learnable: 2, missing: 3, unrelated: 3 };
 function anyOf(skills) {
   const byLine = new Map();
-  for (const s of skills) if (s.line && ANY_OF.test(s.line)) byLine.set(s.line, [...(byLine.get(s.line) || []), s]);
+  for (const s of skills) if (s.line && ANY_OF.test(s.line) && s.status !== 'unrelated') byLine.set(s.line, [...(byLine.get(s.line) || []), s]);
   for (const group of byLine.values()) {
     if (group.length < 2) continue;
     const best = [...group].sort((a, b) => RANK[a.status] - RANK[b.status])[0];
@@ -94,19 +126,28 @@ function anyOf(skills) {
   return skills;
 }
 
-export function assessDifficulty(job, profile, resume, taxonomy, eligibility) {
+export function assessDifficulty(job, profile, resume, taxonomy, eligibility, { jobDiscipline = null } = {}) {
   const parts = splitRequirements(job.description);
   const reqSkills = findSkills(parts.required, taxonomy);
   const reqNames = new Set(reqSkills.map((s) => s.skill));
   const prefSkills = findSkills(parts.preferred, taxonomy).filter((s) => !reqNames.has(s.skill));
-  const mine = userSkillSet(profile, resume);
+  const mine = userSkillSet(profile, resume, taxonomy);
   const adj = taxonomy.adjacentSkills || {};
   const learnable = new Set(taxonomy.learnableSkills || []);
+  // A skill from another discipline than both the student's and the posting's is not held
+  // against them (e.g. a CS student is not marked down for SPICE on a software posting).
+  const myDiscipline = profile.discipline || null;
+  const postingDiscipline = jobDiscipline || myDiscipline;
+  const unrelated = (skill) => {
+    const d = skillDomain(skill, taxonomy);
+    return Boolean(d && myDiscipline && d !== myDiscipline && d !== postingDiscipline);
+  };
 
   const grade = (s) => {
     if (mine.has(s.skill)) return { ...s, status: 'have', via: mine.get(s.skill) };
     const near = (adj[s.skill] || []).find((a) => mine.has(a));
     if (near) return { ...s, status: 'adjacent', via: `${near} (${mine.get(near)})` };
+    if (unrelated(s.skill)) return { ...s, status: 'unrelated', via: 'outside your field and this role’s field' };
     if (learnable.has(s.skill)) return { ...s, status: 'learnable' };
     return { ...s, status: 'missing' };
   };
@@ -132,7 +173,7 @@ export function assessDifficulty(job, profile, resume, taxonomy, eligibility) {
   if (yrsReq && yrsReq.n > yrsHave) unmet.push(`requires ${yrsReq.n}+ years of experience`);
   if (internReq && internsHave < 1) unmet.push('requires a prior internship');
   const missingReq = required.filter((s) => s.status === 'missing');
-  const counted = required.filter((s) => s.status !== 'alternative');
+  const counted = required.filter((s) => s.status !== 'alternative' && s.status !== 'unrelated');
   for (const s of missingReq) unmet.push(`requires ${s.skill}`);
 
   const coverage = counted.length
@@ -173,10 +214,13 @@ export function assessDifficulty(job, profile, resume, taxonomy, eligibility) {
     structured: parts.structured,
     requiredText: parts.required,
     preferredText: parts.preferred,
+    yearsRequired: yrsReq ? yrsReq.n : null,
+    internshipRequired: Boolean(internReq),
   };
 }
 
-function explain(label, x) {
+function explain(label, x0) {
+  const x = { ...x0, required: x0.required.filter((s) => s.status !== 'unrelated') };
   const have = x.required.filter((s) => s.status === 'have');
   const asks = x.required.slice(0, 3).map((s) => s.skill).join(', ');
   const shows = have.slice(0, 3).map((s) => `${s.skill} (${s.via})`).join(', ');

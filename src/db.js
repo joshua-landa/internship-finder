@@ -1,14 +1,32 @@
 // Local SQLite storage (Node's built-in node:sqlite). One file in DATA_DIR.
+import fs from 'node:fs';
+import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { DB_PATH } from './config.js';
+import { DB_PATH, DATA_DIR, PROFILE_PATH, loadLegacyProfile } from './config.js';
 
 let db;
 export function getDb(file = DB_PATH) {
   if (db) return db;
   db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  backupBeforeMigrating(db, file);
   migrate(db);
   return db;
+}
+
+// An existing database with pending migrations is copied (consistently, via VACUUM INTO) to
+// DATA_DIR/backups before anything changes, together with the legacy profile.json.
+export function backupBeforeMigrating(d, file) {
+  if (!file || file === ':memory:') return null;
+  const from = d.prepare('PRAGMA user_version').get().user_version;
+  const hasJobs = d.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'jobs'").get();
+  if (!hasJobs || from >= MIGRATIONS.length) return null;
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  const dir = path.join(DATA_DIR, 'backups', `before-migration-v${from}-to-v${MIGRATIONS.length}-${stamp}`);
+  fs.mkdirSync(dir, { recursive: true });
+  d.exec(`VACUUM INTO '${path.join(dir, 'finder.sqlite').replace(/'/g, "''")}'`);
+  if (fs.existsSync(PROFILE_PATH)) fs.copyFileSync(PROFILE_PATH, path.join(dir, 'profile.json'));
+  return dir;
 }
 
 // For tests: open a fresh database (e.g. ':memory:').
@@ -244,4 +262,81 @@ MIGRATIONS.push((d) => {
 MIGRATIONS.push((d) => {
   d.exec(`CREATE INDEX IF NOT EXISTS jobs_canonical ON jobs(canonical_url);
           CREATE INDEX IF NOT EXISTS jobs_requisition ON jobs(requisition_id);`);
+});
+// 6: profiles. Everything personal (tracker, résumés, résumé defaults, saved views, activity,
+// analysis) gains a profile_id; postings, scans and evaluation snapshots stay shared. The
+// existing data/profile.json becomes profile 1 and every existing row is assigned to it.
+export const disciplineForMajor = (major = '') => {
+  const m = String(major).toLowerCase();
+  if (/electrical|electronics?\b|\bee\b|\bece\b/.test(m)) return 'ee';
+  if (/computer|software|data|informat|math|statistic|cs\b/.test(m)) return 'cs';
+  return null;
+};
+MIGRATIONS.push((d) => {
+  d.exec(`CREATE TABLE IF NOT EXISTS profiles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    data TEXT NOT NULL,
+    filters TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );`);
+  if (!d.prepare('SELECT COUNT(*) n FROM profiles').get().n) {
+    const legacy = loadLegacyProfile();
+    delete legacy._note;
+    legacy.discipline ??= disciplineForMajor(legacy.major);
+    legacy.preferences ||= {};
+    legacy.preferences.categories ||= {};
+    // Electrical/hardware and other non-software roles used to fall into "Other" and were hidden
+    // from the default list. 0 keeps them hidden unless explicitly filtered for.
+    for (const k of ['ee', 'othertech']) if (legacy.preferences.categories[k] === undefined) legacy.preferences.categories[k] = 0;
+    const name = String(legacy.name || '').trim().split(/\s+/)[0] || 'My profile';
+    const at = now();
+    d.prepare('INSERT INTO profiles (id, name, data, filters, created_at, updated_at) VALUES (1, ?, ?, ?, ?, ?)').run(name, JSON.stringify(legacy), '{}', at, at);
+  }
+
+  // tracker: primary key becomes (profile_id, job_id); a "saved" bookmark is added.
+  d.exec(`CREATE TABLE tracker_v6 (
+    profile_id INTEGER NOT NULL DEFAULT 1 REFERENCES profiles(id) ON DELETE CASCADE,
+    job_id INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+    status TEXT,
+    notes TEXT DEFAULT '',
+    applied_date TEXT,
+    resume_id INTEGER,
+    prepared TEXT DEFAULT '{}',
+    updated_at TEXT NOT NULL,
+    saved INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (profile_id, job_id)
+  );
+  INSERT INTO tracker_v6 (profile_id, job_id, status, notes, applied_date, resume_id, prepared, updated_at, saved)
+    SELECT 1, job_id, status, notes, applied_date, resume_id, prepared, updated_at, CASE WHEN status = 'Interested' THEN 1 ELSE 0 END FROM tracker;
+  DROP TABLE tracker;
+  ALTER TABLE tracker_v6 RENAME TO tracker;
+
+  CREATE TABLE resume_defaults_v6 (
+    profile_id INTEGER NOT NULL DEFAULT 1 REFERENCES profiles(id) ON DELETE CASCADE,
+    role_category TEXT NOT NULL,
+    industry TEXT NOT NULL,
+    resume_id INTEGER NOT NULL REFERENCES resumes(id) ON DELETE CASCADE,
+    PRIMARY KEY (profile_id, role_category, industry)
+  );
+  INSERT INTO resume_defaults_v6 (profile_id, role_category, industry, resume_id) SELECT 1, role_category, industry, resume_id FROM resume_defaults;
+  DROP TABLE resume_defaults;
+  ALTER TABLE resume_defaults_v6 RENAME TO resume_defaults;
+
+  DROP TABLE IF EXISTS analysis;
+  CREATE TABLE analysis (
+    profile_id INTEGER NOT NULL DEFAULT 1,
+    job_id INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+    key TEXT NOT NULL,
+    computed_at TEXT NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (profile_id, job_id)
+  );`);
+  addColumn(d, 'resumes', 'profile_id', 'INTEGER NOT NULL DEFAULT 1');
+  addColumn(d, 'saved_views', 'profile_id', 'INTEGER NOT NULL DEFAULT 1');
+  addColumn(d, 'events', 'profile_id', 'INTEGER NOT NULL DEFAULT 1');
+  d.exec(`CREATE INDEX IF NOT EXISTS resumes_profile ON resumes(profile_id);
+          CREATE INDEX IF NOT EXISTS events_profile_job ON events(profile_id, job_id);
+          CREATE INDEX IF NOT EXISTS tracker_profile_status ON tracker(profile_id, status);`);
 });

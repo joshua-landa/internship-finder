@@ -6,3 +6,6 @@
 *.log
 node_modules/
 /data-sandbox/
+
+# Before/after UI captures taken from real local data (names, saved jobs)
+/docs/screenshots/redesign/

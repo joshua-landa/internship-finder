@@ -158,6 +158,8 @@ function checkGraduation(text, profile, missing) {
     const lo = Math.min(...years), hi = Math.max(...years);
     const quote = sentenceAround(l, m.index);
     const window = lo === hi ? `${lo}` : `${lo}–${hi}`;
+    const orLater = /(or later|and beyond|or after|onward)/i.test(l);
+    base.window = { lo, hi: orLater ? null : hi };
     if (!isSet(profile.expectedGraduation)) {
       missing.add('expectedGraduation');
       return { ...base, status: 'review', evidence: quote, reason: `Requires graduating in ${window}; set your expected graduation date in Profile.` };
@@ -203,7 +205,7 @@ function checkCitizenshipClearance(text, profile, missing) {
   const clear = findLine(text, /\b(security clearance|clearance|ts\/sci|top secret|secret clearance|polygraph)\b/i);
 
   if (cit || person) {
-    const base = { key: 'citizenship', label: 'Citizenship / export control' };
+    const base = { key: 'citizenship', label: 'Citizenship / export control', requirement: cit && !/(permanent resident|green card|u\.?s\.? person)/i.test((cit?.line || '') + ' ' + (person?.line || '')) ? 'citizenship' : 'us-person' };
     const preferred = (cit && isPreferredLine(cit.line)) && !person;
     const allowsPR = /(permanent resident|green card|u\.?s\.? person)/i.test((cit?.line || '') + ' ' + (person?.line || ''));
     const quote = (cit || person).quote;
@@ -222,7 +224,7 @@ function checkCitizenshipClearance(text, profile, missing) {
   }
 
   if (clear && !/clearance (sale|rack|item)/i.test(clear.line)) {
-    const base = { key: 'clearance', label: 'Security clearance' };
+    const base = { key: 'clearance', label: 'Security clearance', requirement: 'clearance' };
     const l = clear.line;
     const preferred = isPreferredLine(l);
     const active = /(active|current|existing|hold|possess|must have)\b[^.]{0,40}clearance|clearance[^.]{0,30}\b(required|is required|active)\b/i.test(l) && !/(ability|able|eligib|obtain|willing)/i.test(l);
@@ -246,11 +248,13 @@ function checkWorkAuth(text, job, profile, missing) {
   const noSponsor = findLine(text, /((will not|won'?t|unable to|cannot|can ?not|does not|do not|is not able to|are not able to|not able to)\s+(\w+\s+){0,2}(provide\s+|offer\s+)?(visa\s+|immigration\s+)?sponsor)|(without (the need for )?(current or future |future )?(visa |employer )?sponsorship)|(sponsorship (is )?not (available|offered|provided))/i);
   const authReq = findLine(text, /\b(must be|be) (legally )?(authorized|eligible) to work\b/i);
   if (noSponsor) {
+    base.requirement = 'no-sponsorship';
     if (!isSet(profile.needsSponsorship)) { missing.add('needsSponsorship'); return { ...base, status: 'review', evidence: noSponsor.quote, reason: 'No visa sponsorship; set whether you need sponsorship in Profile.' }; }
     if (profile.needsSponsorship) return { ...base, status: 'fail', evidence: noSponsor.quote, reason: 'Does not sponsor visas, and your profile says you need sponsorship.' };
     return { ...base, status: 'pass', evidence: noSponsor.quote, reason: 'No sponsorship offered; your profile says you do not need it.' };
   }
   if (authReq) {
+    base.requirement = 'work-authorization';
     if (!isSet(profile.workAuthorizedUS)) { missing.add('workAuthorizedUS'); return { ...base, status: 'review', evidence: authReq.quote, reason: 'Requires work authorization; set it in Profile.' }; }
     if (!profile.workAuthorizedUS) return { ...base, status: 'fail', evidence: authReq.quote, reason: 'Requires work authorization, which your profile says you lack.' };
     return { ...base, status: 'pass', evidence: authReq.quote, reason: 'Requires work authorization, which your profile confirms.' };
@@ -288,3 +292,30 @@ function checkGpa(text, profile, missing) {
 
 const titleCase = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 export { hasPhrase };
+
+// Profile-independent facts about what a posting asks for, used by filters. Derived from the
+// same evidence as the checks above; 'none'/'unknown' means the posting does not say.
+const SPONSOR_OFFERED = /(visa sponsorship (is )?(available|offered|provided)|(will|can|able to|happy to|open to) sponsor|we (do )?sponsor|sponsorship (is )?(available|offered|provided)|offers? (visa )?sponsorship)/i;
+const SPONSOR_NEGATED = /(not|no|unable|cannot|won'?t|neither)\s+(\w+\s+){0,3}sponsor/i;
+export function postingFlags(job, checks) {
+  const by = (k) => checks.find((c) => c.key === k);
+  const cit = by('citizenship');
+  const clr = by('clearance');
+  const wa = by('workAuth');
+  const grad = by('graduation');
+  const major = by('major');
+  let sponsorship = 'unknown';
+  if (wa?.requirement === 'no-sponsorship') sponsorship = 'none';
+  else {
+    const offered = findLine(job.description || '', SPONSOR_OFFERED);
+    if (offered && !SPONSOR_NEGATED.test(offered.line)) sponsorship = 'offered';
+  }
+  return {
+    citizenship: cit ? (cit.requirement === 'citizenship' ? (cit.hard === false ? 'preferred' : 'required') : 'us-person') : 'none',
+    clearance: clr ? (clr.hard === false ? 'preferred' : /active/i.test(clr.reason) ? 'active' : 'obtain') : 'none',
+    sponsorship,
+    gradWindow: grad?.window || null,
+    majorStatus: major?.status || 'likely',
+    majorStated: Boolean(major && major.reason !== 'The posting names no required major.'),
+  };
+}

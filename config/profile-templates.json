@@ -1,0 +1,45 @@
+{
+  "_note": "Starting points for new profiles. Only preferences are set; personal facts stay 'not set' until the person fills them in. 0 = hide this role family from Discover unless it is explicitly filtered for.",
+  "cs": {
+    "label": "Computer Science",
+    "profile": {
+      "major": "Computer Science",
+      "discipline": "cs",
+      "preferences": {
+        "categories": { "fde": 1, "swe": 0.85, "data": 0.8, "quant": 0.65, "systems": 0.6, "finops": 0.3, "ee": 0, "othertech": 0.2 },
+        "roles": {},
+        "industries": { "defense": 1, "tech": 0.8, "finance": 0.8, "ai": 0.8 }
+      }
+    },
+    "filters": {}
+  },
+  "ee": {
+    "label": "Electrical Engineering",
+    "profile": {
+      "major": "Electrical Engineering",
+      "discipline": "ee",
+      "preferences": {
+        "categories": { "ee": 1, "systems": 0.6, "swe": 0.35, "data": 0.3, "fde": 0.25, "quant": 0.1, "finops": 0, "othertech": 0.2 },
+        "roles": {
+          "ee_power": 1, "ee_powerelec": 1, "ee_circuits": 1, "ee_controls": 1,
+          "hardware": 0.85, "embedded_systems": 0.85, "pcb": 0.8, "ee_test": 0.8, "fpga": 0.75, "semiconductor": 0.75, "dsp": 0.7, "rf": 0.7,
+          "embedded_sw": 0.6, "systems_eng": 0.6
+        },
+        "industries": { "energy": 1, "electronics": 1, "defense": 0.95, "robotics": 0.95, "manufacturing": 0.9, "automotive": 0.8, "tech": 0.5, "ai": 0.4, "finance": 0.2 }
+      }
+    },
+    "filters": { "roles": ["ee_power", "ee_powerelec", "ee_circuits", "ee_controls"] }
+  },
+  "blank": {
+    "label": "Other / undecided",
+    "profile": {
+      "discipline": null,
+      "preferences": {
+        "categories": { "fde": 0.6, "swe": 0.6, "data": 0.6, "quant": 0.5, "systems": 0.6, "finops": 0.4, "ee": 0.6, "othertech": 0.6 },
+        "roles": {},
+        "industries": {}
+      }
+    },
+    "filters": {}
+  }
+}
