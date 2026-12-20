@@ -230,7 +230,7 @@ What the numbers show:
 ## Testing
 
 ```powershell
-npm test                    # 79 tests, all offline
+npm test                    # 82 tests, all offline
 npm run check:privacy       # fails if personal data is tracked by git
 node scripts/benchmark.js --no-real --sizes=1000
 ```
@@ -245,6 +245,7 @@ node scripts/benchmark.js --no-real --sizes=1000
 | `evaluation.test.js` | Hand-checked metric math, reproducible stratified sampling, disjoint frozen sets, snapshots, no prediction leakage, inspection logging |
 | `api.test.js`, `security.test.js` | The real server over HTTP: résumé library, apply flow, exports, profile scoping through `X-Profile` and confirmed deletion; Host and CSRF guards; SSRF guard; body limits; read-only demo mode |
 | `remote.test.js` | Remote guests over a real non-loopback connection: no access without a key, invitation cookie flags, hashed key storage, pinning to one profile despite `X-Profile`, every owner-only route refused, Host and CSRF guards, instant revocation |
+| `funnel.test.js` | The guest-only port for a public proxy: loopback requests on it still need a key, the owner's port ignores the public name, the invitation cookie is `Secure` |
 | `profiles-ee.test.js` | EE role detection and look-alike negatives ("power", "control", "systems", RF transmission lines), multi-role postings, discipline-aware skills, profile-aware primary family, CS ranking regression, weights, profile isolation (saved, applied, résumés, filters, analysis), facets, pay/season/state parsing |
 | `migration.test.js` | A v5 database upgrades with a backup first and no lost rows; existing records belong to the first profile |
 
@@ -269,9 +270,9 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the privacy che
   - Decompression is capped at 20 MB per PDF stream or DOCX entry.
 - **Backups contain everything personal**, so the export asks for confirmation first and says so.
 - **Remote guests are opt-in and pinned to one profile** (see [Sharing with a friend](#sharing-with-a-friend)).
-  - Requests from another computer are refused unless they carry a guest key; requests from this computer work as before.
+  - Requests from another computer, or through the guest-only port for a public proxy, are refused unless they carry a guest key; requests from this computer on the main port work as before.
   - Each key is bound to one profile. A guest can't switch profiles, manage profiles, change shared settings, start scans, add postings, use evaluation or download the all-profiles backup.
-  - Only a SHA-256 hash of each key is stored. The key travels in an `HttpOnly`, `SameSite=Strict` cookie, and removing a guest revokes it on the next request.
+  - Only a SHA-256 hash of each key is stored. The key travels in an `HttpOnly`, `SameSite=Strict` cookie (also `Secure` behind an https address), and removing a guest revokes it on the next request.
 - **Demo mode is read-only.**
   - It uses a separate data folder with a fictional profile and postings, which the server loads itself at startup.
   - Every write request is rejected, and no scheduler runs.
@@ -302,23 +303,34 @@ Use **Refresh** at the bottom of the sidebar to fetch postings.
 
 ## Sharing with a friend
 
-A friend can use the finder from their own computer while it runs, and keeps its data, on yours. They get their own profile and see nothing of anyone else's. Use a private network such as [Tailscale](https://tailscale.com): the finder then listens on your Tailscale address only, never on your Wi-Fi or the internet.
+A friend can use the finder from their own computer while it runs, and keeps its data, on yours. They get their own profile and see nothing of anyone else's. Every guest needs an invitation key. There are two ways to reach your computer:
 
-1. Install Tailscale on both computers, sign in, and [share your computer](https://tailscale.com/kb/1084/sharing) with your friend's Tailscale account. Note your Tailscale IP (`tailscale ip -4`, it starts with `100.`).
-2. Create a profile for your friend in **Settings → Profiles**. `npm run guest -- add` with no arguments lists the profile ids.
-3. Add to `.env` in this folder, then restart the finder:
+| | Friend installs | Who can reach the finder | Locks |
+|---|---|---|---|
+| **Public link** (Tailscale Funnel) | Nothing: any browser | Anyone on the internet | The invitation key |
+| **Private network** (Tailscale on both computers) | Tailscale | Only devices you share with | Tailscale, then the key |
+
+**Public link with Tailscale Funnel**
+1. Install Tailscale on your computer, sign in, and allow Funnel for it in the admin console (`tailscale funnel` prints the link to do this the first time).
+2. Add to `.env` in this folder (your machine's name is shown by `tailscale status`), then restart the finder:
    ```
-   REMOTE_HOST=100.x.y.z
-   # optional: the MagicDNS name, so the link reads better
-   REMOTE_HOSTNAMES=your-pc.your-tailnet.ts.net
+   GUEST_PORT=4330
+   GUEST_URL=https://your-pc.your-tailnet.ts.net
    ```
-4. Create an invitation link and send it privately (it is shown only once):
+3. Publish only the guest port, never 4317:
+   ```powershell
+   tailscale funnel --bg 4330
+   ```
+4. Create a profile for your friend in **Settings → Profiles**, then an invitation link, and send it privately. It is shown only once:
    ```powershell
    npm run guest -- add "Sam" --profile=2
    ```
-5. Your friend opens the link while connected to Tailscale. Later visits only need `http://<your address>:4317`.
 
-`npm run guest -- list` shows guests; `npm run guest -- remove <id>` revokes a link at once. The finder must be running on your computer whenever your friend uses it, and Windows may ask once whether Node.js may accept connections. Don't put the finder behind `tailscale serve`, `tailscale funnel` or another proxy on this computer: proxied requests arrive from 127.0.0.1 and would be treated as the owner.
+The guest port listens on 127.0.0.1 only, and every request on it is treated as a guest, because Funnel delivers requests from 127.0.0.1. Treat the invitation link like a password. `tailscale funnel --bg off` takes the public address down.
+
+**Private network instead:** install Tailscale on both computers and [share your computer](https://tailscale.com/kb/1084/sharing) with your friend's account. Set `REMOTE_HOST` to your Tailscale IP (`tailscale ip -4`) in `.env` (optionally `REMOTE_HOSTNAMES` with the MagicDNS name), restart, and create the link the same way. The finder then also listens on that address, and requests from other computers need the key.
+
+`npm run guest -- list` shows guests; `npm run guest -- remove <id>` revokes a link at once. The finder must be running on your computer whenever your friend uses it. Never point `tailscale serve`, `tailscale funnel` or any other proxy at the main port: proxied requests arrive from 127.0.0.1 and would be treated as the owner.
 
 ## Sources
 

@@ -2,7 +2,7 @@
 //   npm run guest -- add "Sam" --profile=2   creates an invitation link bound to profile 2
 //   npm run guest -- list                    shows guests and their profiles
 //   npm run guest -- remove <id>             revokes a guest's link at once
-import { addGuest, removeGuest, loadGuests, joinBase, REMOTE_HOST } from '../src/guests.js';
+import { addGuest, removeGuest, loadGuests, joinBase } from '../src/guests.js';
 import { listProfiles } from '../src/profiles.js';
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -22,7 +22,7 @@ try {
     console.log(`Added guest ${guest.name} (id ${guest.id}), who will only see the profile "${profileName(profileId)}".`);
     console.log('\nSend this invitation link privately. It is shown only once:\n');
     console.log(`  ${joinBase() || 'http://<your Tailscale address>:<port>'}/join?key=${key}\n`);
-    if (!REMOTE_HOST) console.log('REMOTE_HOST is not set, so the server does not accept remote connections yet. See "Sharing with a friend" in the README.');
+    if (!joinBase()) console.log('Neither GUEST_URL with GUEST_PORT nor REMOTE_HOST is set, so the server does not accept remote connections yet. See "Sharing with a friend" in the README.');
   } else if (cmd === 'list') {
     const guests = loadGuests();
     if (!guests.length) console.log('No guests.');

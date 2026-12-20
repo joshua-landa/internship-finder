@@ -1,5 +1,5 @@
 // Local web server. Binds to 127.0.0.1 by default; serves the UI and a small JSON API.
-// With REMOTE_HOST set it also listens there for remote guests (see src/guests.js).
+// With REMOTE_HOST or GUEST_PORT set it also listens for remote guests (see src/guests.js).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +17,7 @@ import { resolveUrl, fromForm } from './src/adapters/manual.js';
 import { configured as usajobsConfigured } from './src/adapters/usajobs.js';
 import { adapters } from './src/adapters/index.js';
 import { setsOverview, createSet, sampleForLabeling, saveLabel, metrics, errors, reportMarkdown, exportSet } from './src/evaluation.js';
-import { REMOTE_HOST, remoteHosts, isLoopback, guestForKey, readCookie, guestCookie, GUEST_COOKIE } from './src/guests.js';
+import { REMOTE_HOST, remoteHosts, isLoopback, guestForKey, readCookie, guestCookie, GUEST_COOKIE, GUEST_PORT, GUEST_URL, guestPortHosts } from './src/guests.js';
 
 getDb();
 const PUBLIC = path.join(ROOT, 'public');
@@ -275,16 +275,19 @@ route('GET', '/api/export/backup.zip', ({ res }) => sendFile(res, 'application/z
 // ---- HTTP plumbing ----------------------------------------------------------------------------
 const MAX_JSON_BYTES = 1_000_000; // résumé upload declares its own, larger limit
 const ALLOWED_HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`, `[::1]:${PORT}`, ...remoteHosts()]);
+const GUEST_PORT_HOSTS = new Set(guestPortHosts());
 
-const server = http.createServer(async (req, res) => {
+// guestOnly: the request came in on GUEST_PORT (a public proxy), so it is never the owner.
+async function handle(req, res, guestOnly = false) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   try {
     // DNS-rebinding guard: only answer requests addressed to this machine.
-    if (!ALLOWED_HOSTS.has(String(req.headers.host || '').toLowerCase())) throw new HttpError(403, 'Forbidden host');
-    // Requests from another computer need a guest key; requests from this computer are the owner.
+    if (!(guestOnly ? GUEST_PORT_HOSTS : ALLOWED_HOSTS).has(String(req.headers.host || '').toLowerCase())) throw new HttpError(403, 'Forbidden host');
+    // Requests from another computer, or through the guest port, need a guest key; requests
+    // from this computer on the owner's port are the owner.
     let guest = null;
-    if (!isLoopback(req.socket.remoteAddress)) {
-      if (url.pathname === '/join' && req.method === 'GET') return join(url, res);
+    if (guestOnly || !isLoopback(req.socket.remoteAddress)) {
+      if (url.pathname === '/join' && req.method === 'GET') return join(url, res, guestOnly && GUEST_URL?.protocol === 'https:');
       guest = guestForKey(readCookie(req, GUEST_COOKIE));
       if (!guest || !profileExists(guest.profileId)) { req.resume(); return denyGuest(url, res); }
     }
@@ -323,14 +326,15 @@ const server = http.createServer(async (req, res) => {
       res.end(JSON.stringify({ error: e.message || 'Server error' }));
     }
   }
-});
+}
+const server = http.createServer((req, res) => handle(req, res));
 
 // /join?key=…: a guest's invitation link. A valid key becomes an HttpOnly cookie, and the key is
 // dropped from the address bar by the redirect.
-function join(url, res) {
+function join(url, res, secure) {
   const key = url.searchParams.get('key') || '';
   if (!guestForKey(key)) return denyGuest(url, res, 'This invitation link is not valid. It may have been removed; ask for a new one.');
-  res.writeHead(303, { 'Set-Cookie': guestCookie(key), Location: '/', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  res.writeHead(303, { 'Set-Cookie': guestCookie(key, secure), Location: '/', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
   res.end();
 }
 function denyGuest(url, res, msg = 'This Internship Finder is private. Open the invitation link you were sent to get access.') {
@@ -372,6 +376,15 @@ function serveStatic(pathname, res) {
 if (REMOTE_HOST) {
   http.createServer((req, res) => server.emit('request', req, res)).listen(PORT, REMOTE_HOST, () => {
     console.log(`Remote guests can connect at http://${REMOTE_HOST.includes(':') ? `[${REMOTE_HOST}]` : REMOTE_HOST}:${PORT} with an invitation link (npm run guest).`);
+  });
+}
+
+// Guest-only port for a public HTTPS proxy such as Tailscale Funnel. Bound to 127.0.0.1 so only
+// the proxy on this computer can reach it; every request on it is treated as a guest.
+if (GUEST_PORT) {
+  if (GUEST_PORT === PORT) throw new Error('GUEST_PORT must differ from the main port');
+  http.createServer((req, res) => handle(req, res, true)).listen(GUEST_PORT, '127.0.0.1', () => {
+    console.log(`Guest-only port 127.0.0.1:${GUEST_PORT}${GUEST_URL ? ` (public address ${GUEST_URL.origin})` : ''}. Point the proxy here, never at port ${PORT}.`);
   });
 }
 
