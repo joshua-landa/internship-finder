@@ -14,6 +14,7 @@
     "test": "node --test \"test/*.test.js\"",
     "bench": "node scripts/benchmark.js",
     "eval": "node scripts/eval.js",
-    "check:privacy": "node scripts/check-privacy.js"
+    "check:privacy": "node scripts/check-privacy.js",
+    "guest": "node scripts/guest.js"
   }
 }

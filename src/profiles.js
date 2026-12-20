@@ -7,7 +7,8 @@
 // getProfile()/listResumes() without threading an id through every function.
 //
 // A profile is a convenience for sharing one local install, NOT authentication. Anyone who can
-// reach the server can switch profiles. The server binds to 127.0.0.1 for that reason.
+// reach the server can switch profiles. The server binds to 127.0.0.1 for that reason; remote
+// guests (src/guests.js) are pinned to one profile by their key instead.
 import fs from 'node:fs';
 import path from 'node:path';
 import { AsyncLocalStorage } from 'node:async_hooks';

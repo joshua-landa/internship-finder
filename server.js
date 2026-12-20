@@ -1,4 +1,5 @@
 // Local web server. Binds to 127.0.0.1 by default; serves the UI and a small JSON API.
+// With REMOTE_HOST set it also listens there for remote guests (see src/guests.js).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +17,7 @@ import { resolveUrl, fromForm } from './src/adapters/manual.js';
 import { configured as usajobsConfigured } from './src/adapters/usajobs.js';
 import { adapters } from './src/adapters/index.js';
 import { setsOverview, createSet, sampleForLabeling, saveLabel, metrics, errors, reportMarkdown, exportSet } from './src/evaluation.js';
+import { REMOTE_HOST, remoteHosts, isLoopback, guestForKey, readCookie, guestCookie, GUEST_COOKIE } from './src/guests.js';
 
 getDb();
 const PUBLIC = path.join(ROOT, 'public');
@@ -24,21 +26,37 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 const demoBlocked = (what) => { if (DEMO) throw new HttpError(403, `${what} is disabled in demo mode.`); };
 
+// What a remote guest may call: their own profile's data and postings. Everything else is
+// owner-only: managing profiles, shared settings (sources, schedule, matching rules), scans,
+// adding postings (shared, and fetches URLs from this computer), evaluation, and the backup that
+// holds every profile.
+const GUEST_ROUTES = new Set([
+  'GET /api/state', 'PUT /api/profile', 'GET /api/profiles', 'GET /api/profile/filters', 'PUT /api/profile/filters', 'GET /api/profile/impact',
+  'GET /api/scan', 'GET /api/jobs', 'GET /api/jobs/:id', 'GET /api/jobs/:id/history', 'GET /api/jobs/:id/tailoring',
+  'PUT /api/tracker/:jobId', 'GET /api/tracker', 'GET /api/apply/:jobId/prepare', 'POST /api/apply/:jobId/opened', 'POST /api/apply/:jobId/confirm',
+  'POST /api/views', 'DELETE /api/views/:id',
+  'GET /api/resumes', 'POST /api/resumes', 'GET /api/resumes/:id/review', 'PATCH /api/resumes/:id', 'DELETE /api/resumes/:id', 'POST /api/resumes/:id/tailor',
+  'PUT /api/resume-defaults', 'GET /api/resumes/:id/file',
+  'GET /api/export/jobs.csv', 'GET /api/export/tracker.csv',
+]);
 const routes = [];
 const route = (method, pattern, handler, opts = {}) => {
   const keys = [];
   const rx = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
-  routes.push({ method, rx, keys, handler, maxBody: opts.maxBody });
+  routes.push({ method, rx, keys, handler, maxBody: opts.maxBody, guest: GUEST_ROUTES.has(`${method} ${pattern}`) });
 };
+// A guest sees only their own profile in lists.
+const visibleProfiles = (guest) => listProfiles().filter((p) => !guest || p.id === guest.profileId);
 
 // ---- State & config -----------------------------------------------------------
-route('GET', '/api/state', () => {
+route('GET', '/api/state', ({ guest }) => {
   const tax = getTaxonomy();
   return {
     demo: DEMO,
-    dataDir: DEMO ? '(demo data)' : DATA_DIR,
+    guest: guest ? { name: guest.name } : null,
+    dataDir: DEMO ? '(demo data)' : guest ? null : DATA_DIR,
     activeProfileId: activeProfileId(),
-    profiles: listProfiles(),
+    profiles: visibleProfiles(guest),
     templates: Object.fromEntries(Object.entries(TEMPLATES()).filter(([k]) => k !== '_note').map(([k, v]) => [k, v.label])),
     profile: getProfile(),
     savedFilters: getSavedFilters(),
@@ -72,7 +90,7 @@ route('PUT', '/api/profile', ({ body }) => {
 });
 
 // ---- Profiles (local convenience, not authentication) ---------------------------------
-route('GET', '/api/profiles', () => listProfiles());
+route('GET', '/api/profiles', ({ guest }) => visibleProfiles(guest));
 route('POST', '/api/profiles', ({ body }) => { try { return createProfile({ name: body?.name, template: body?.template, major: body?.major }); } catch (e) { throw new HttpError(400, e.message); } });
 route('PATCH', '/api/profiles/:id', ({ params, body }) => { try { return renameProfile(Number(params.id), body?.name); } catch (e) { throw new HttpError(e.message === 'Profile not found' ? 404 : 400, e.message); } });
 route('DELETE', '/api/profiles/:id', ({ params, body }) => {
@@ -256,13 +274,20 @@ route('GET', '/api/export/backup.zip', ({ res }) => sendFile(res, 'application/z
 
 // ---- HTTP plumbing ----------------------------------------------------------------------------
 const MAX_JSON_BYTES = 1_000_000; // résumé upload declares its own, larger limit
-const ALLOWED_HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`, `[::1]:${PORT}`]);
+const ALLOWED_HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`, `[::1]:${PORT}`, ...remoteHosts()]);
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   try {
     // DNS-rebinding guard: only answer requests addressed to this machine.
     if (!ALLOWED_HOSTS.has(String(req.headers.host || '').toLowerCase())) throw new HttpError(403, 'Forbidden host');
+    // Requests from another computer need a guest key; requests from this computer are the owner.
+    let guest = null;
+    if (!isLoopback(req.socket.remoteAddress)) {
+      if (url.pathname === '/join' && req.method === 'GET') return join(url, res);
+      guest = guestForKey(readCookie(req, GUEST_COOKIE));
+      if (!guest || !profileExists(guest.profileId)) { req.resume(); return denyGuest(url, res); }
+    }
     if (url.pathname.startsWith('/api/')) {
       // CSRF guard: state-changing requests must carry a custom header (blocked cross-site without CORS).
       if (req.method !== 'GET' && req.headers['x-finder'] !== '1') throw new HttpError(403, 'Missing X-Finder header');
@@ -270,6 +295,7 @@ const server = http.createServer(async (req, res) => {
       if (DEMO && req.method !== 'GET') throw new HttpError(403, 'Demo mode is read-only.');
       const r = routes.find((x) => x.method === req.method && x.rx.test(url.pathname));
       if (!r) throw new HttpError(404, 'Not found');
+      if (guest && !r.guest) throw new HttpError(403, 'Only the owner of this computer can do that.');
       const m = url.pathname.match(r.rx);
       const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
       const raw = req.method === 'GET' ? Buffer.alloc(0) : await readBody(req, r.maxBody || MAX_JSON_BYTES);
@@ -277,9 +303,10 @@ const server = http.createServer(async (req, res) => {
       let body = {};
       if (isJson && raw.length) { try { body = JSON.parse(raw.toString('utf8')); } catch { throw new HttpError(400, 'Invalid JSON'); } }
       // The active profile: X-Profile header (fetch) or ?profile= (plain links such as downloads).
+      // A guest always runs as the profile their key is bound to.
       const asked = Number(req.headers['x-profile'] || url.searchParams.get('profile') || 0);
-      const pid = asked && profileExists(asked) ? asked : defaultProfileId();
-      const out = await withProfile(pid, () => r.handler({ req, res, url, params, body, raw }));
+      const pid = guest ? guest.profileId : asked && profileExists(asked) ? asked : defaultProfileId();
+      const out = await withProfile(pid, () => r.handler({ req, res, url, params, body, raw, guest }));
       if (out !== undefined && !res.headersSent) {
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify(out));
@@ -290,12 +317,30 @@ const server = http.createServer(async (req, res) => {
   } catch (e) {
     const status = e.status || 500;
     if (status === 500) console.error(e);
+    req.resume(); // discard an unread request body so the client gets the answer, not a reset
     if (!res.headersSent) {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ error: e.message || 'Server error' }));
     }
   }
 });
+
+// /join?key=…: a guest's invitation link. A valid key becomes an HttpOnly cookie, and the key is
+// dropped from the address bar by the redirect.
+function join(url, res) {
+  const key = url.searchParams.get('key') || '';
+  if (!guestForKey(key)) return denyGuest(url, res, 'This invitation link is not valid. It may have been removed; ask for a new one.');
+  res.writeHead(303, { 'Set-Cookie': guestCookie(key), Location: '/', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  res.end();
+}
+function denyGuest(url, res, msg = 'This Internship Finder is private. Open the invitation link you were sent to get access.') {
+  if (url.pathname.startsWith('/api/')) {
+    res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ error: msg }));
+  }
+  res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" });
+  res.end(`<!doctype html><meta charset="utf-8"><title>Internship Finder</title><body style="font:16px system-ui;max-width:32rem;margin:15vh auto;padding:0 1rem;color:#ddd;background:#111"><h1 style="font-size:1.3rem">Internship Finder</h1><p>${msg}</p></body>`);
+}
 
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
@@ -320,6 +365,14 @@ function serveStatic(pathname, res) {
     'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'",
   });
   fs.createReadStream(file).pipe(res);
+}
+
+// Remote guests: a second listener on REMOTE_HOST only (normally the Tailscale address), so the
+// app is never opened to the whole local network.
+if (REMOTE_HOST) {
+  http.createServer((req, res) => server.emit('request', req, res)).listen(PORT, REMOTE_HOST, () => {
+    console.log(`Remote guests can connect at http://${REMOTE_HOST.includes(':') ? `[${REMOTE_HOST}]` : REMOTE_HOST}:${PORT} with an invitation link (npm run guest).`);
+  });
 }
 
 server.listen(PORT, HOST, () => {

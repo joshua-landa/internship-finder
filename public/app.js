@@ -58,8 +58,8 @@ function refreshButton() {
   const p = sc.progress || {};
   const label = running ? `Refreshing ${p.done || 0}/${p.total || '…'}` : `Updated ${relTime(lastOk)}`;
   const wrap = h('div', {},
-    h('button', { class: `refresh ${running ? 'running' : ''}`, disabled: running || S.meta.demo, onclick: () => startScan(),
-      title: running ? `Refreshing ${p.current || ''}` : `Last refresh ${fmtTime(lastOk)}${errs ? ` · ${errs} source error${errs > 1 ? 's' : ''}` : ''}${sc.nextScheduledAt ? ` · next ${fmtTime(sc.nextScheduledAt)}` : ''}. Click to refresh now.` },
+    h('button', { class: `refresh ${running ? 'running' : ''}`, disabled: running || S.meta.demo || Boolean(S.meta.guest), onclick: () => startScan(),
+      title: S.meta.guest ? `Last refresh ${fmtTime(lastOk)}. Postings refresh automatically on the host computer.` : running ? `Refreshing ${p.current || ''}` : `Last refresh ${fmtTime(lastOk)}${errs ? ` · ${errs} source error${errs > 1 ? 's' : ''}` : ''}${sc.nextScheduledAt ? ` · next ${fmtTime(sc.nextScheduledAt)}` : ''}. Click to refresh now.` },
     icon('refresh', 15), h('span', { class: 'label hide-collapsed' }, label), errs && !running ? h('span', { class: 'dot amber hide-collapsed', style: 'margin-left:auto', title: `${errs} source errors` }) : null),
     running ? h('div', { class: 'progress hide-collapsed' }, h('span', { style: `width:${p.total ? Math.round((p.done / p.total) * 100) : 5}%` })) : null);
   wrap.id = 'refresh-box';
@@ -83,7 +83,7 @@ function openProfileMenu(anchor) {
       h('span', { class: 'avatar', style: `--hue:${(pr.id * 137) % 360};width:22px;height:22px;font-size:10px` }, initials(pr.name)),
       h('span', {}, pr.name), pr.id === S.meta.activeProfileId ? h('span', { class: 'meta' }, icon('check', 14)) : h('span', { class: 'meta' }, pr.major || ''))),
     h('div', { class: 'menu-sep' }),
-    h('button', { class: 'menu-item', role: 'menuitem', onclick: () => { closePopover(); go('settings/profiles'); } }, icon('plus', 14), 'Add or manage profiles'),
+    S.meta.guest ? null : h('button', { class: 'menu-item', role: 'menuitem', onclick: () => { closePopover(); go('settings/profiles'); } }, icon('plus', 14), 'Add or manage profiles'),
     h('button', { class: 'menu-item', role: 'menuitem', onclick: () => { closePopover(); go('settings/profile'); } }, icon('user', 14), 'Edit this profile'));
   openPopover(anchor, menu, { width: 250 });
   // Open upward from the sidebar foot.

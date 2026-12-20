@@ -230,7 +230,7 @@ What the numbers show:
 ## Testing
 
 ```powershell
-npm test                    # 72 tests, all offline
+npm test                    # 79 tests, all offline
 npm run check:privacy       # fails if personal data is tracked by git
 node scripts/benchmark.js --no-real --sizes=1000
 ```
@@ -244,6 +244,7 @@ node scripts/benchmark.js --no-real --sizes=1000
 | `ingest.test.js` | Idempotency, versioning, closed and reopened, outage guard, retries and Retry-After, per-host spacing, bounded concurrency, failure isolation, scan lock, analysis invalidation |
 | `evaluation.test.js` | Hand-checked metric math, reproducible stratified sampling, disjoint frozen sets, snapshots, no prediction leakage, inspection logging |
 | `api.test.js`, `security.test.js` | The real server over HTTP: résumé library, apply flow, exports, profile scoping through `X-Profile` and confirmed deletion; Host and CSRF guards; SSRF guard; body limits; read-only demo mode |
+| `remote.test.js` | Remote guests over a real non-loopback connection: no access without a key, invitation cookie flags, hashed key storage, pinning to one profile despite `X-Profile`, every owner-only route refused, Host and CSRF guards, instant revocation |
 | `profiles-ee.test.js` | EE role detection and look-alike negatives ("power", "control", "systems", RF transmission lines), multi-role postings, discipline-aware skills, profile-aware primary family, CS ranking regression, weights, profile isolation (saved, applied, résumés, filters, analysis), facets, pay/season/state parsing |
 | `migration.test.js` | A v5 database upgrades with a backup first and no lost rows; existing records belong to the first profile |
 
@@ -253,7 +254,7 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the privacy che
 
 - **Local by default.**
   - The server binds to `127.0.0.1`.
-  - It refuses any request whose `Host` header isn't localhost. This DNS-rebinding guard has no override.
+  - It refuses any request whose `Host` header isn't localhost, or one of the remote addresses you configured. This DNS-rebinding guard has no "allow any" override.
   - Every write needs a custom header (CSRF guard).
 - **Your data stays in `./data`**, which is git-ignored and holds the database, profile and résumés. `npm run check:privacy`, which also runs in CI, fails if a data folder, a database, a profile, or a real-looking e-mail address or phone number is ever tracked.
 - **Only job-board requests leave your machine.** There are no analytics and no AI services, and résumé parsing is local. The uploaded résumé is never modified; your corrections are stored separately.
@@ -267,6 +268,10 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the privacy che
   - JSON bodies are capped at 1 MB; résumé uploads have their own limit.
   - Decompression is capped at 20 MB per PDF stream or DOCX entry.
 - **Backups contain everything personal**, so the export asks for confirmation first and says so.
+- **Remote guests are opt-in and pinned to one profile** (see [Sharing with a friend](#sharing-with-a-friend)).
+  - Requests from another computer are refused unless they carry a guest key; requests from this computer work as before.
+  - Each key is bound to one profile. A guest can't switch profiles, manage profiles, change shared settings, start scans, add postings, use evaluation or download the all-profiles backup.
+  - Only a SHA-256 hash of each key is stored. The key travels in an `HttpOnly`, `SameSite=Strict` cookie, and removing a guest revokes it on the next request.
 - **Demo mode is read-only.**
   - It uses a separate data folder with a fictional profile and postings, which the server loads itself at startup.
   - Every write request is rejected, and no scheduler runs.
@@ -294,6 +299,26 @@ Use **Refresh** at the bottom of the sidebar to fetch postings.
 - Scheduled scans run **only while the app is running**.
 - If a scan came due while the app was closed, one runs about a minute after the app next starts.
 - To scan while the app is closed, create a Windows Task Scheduler task that runs `node scripts\scan-once.js` in this folder. The CLI and the app share a lock, so they never scan at the same time.
+
+## Sharing with a friend
+
+A friend can use the finder from their own computer while it runs, and keeps its data, on yours. They get their own profile and see nothing of anyone else's. Use a private network such as [Tailscale](https://tailscale.com): the finder then listens on your Tailscale address only, never on your Wi-Fi or the internet.
+
+1. Install Tailscale on both computers, sign in, and [share your computer](https://tailscale.com/kb/1084/sharing) with your friend's Tailscale account. Note your Tailscale IP (`tailscale ip -4`, it starts with `100.`).
+2. Create a profile for your friend in **Settings → Profiles**. `npm run guest -- add` with no arguments lists the profile ids.
+3. Add to `.env` in this folder, then restart the finder:
+   ```
+   REMOTE_HOST=100.x.y.z
+   # optional: the MagicDNS name, so the link reads better
+   REMOTE_HOSTNAMES=your-pc.your-tailnet.ts.net
+   ```
+4. Create an invitation link and send it privately (it is shown only once):
+   ```powershell
+   npm run guest -- add "Sam" --profile=2
+   ```
+5. Your friend opens the link while connected to Tailscale. Later visits only need `http://<your address>:4317`.
+
+`npm run guest -- list` shows guests; `npm run guest -- remove <id>` revokes a link at once. The finder must be running on your computer whenever your friend uses it, and Windows may ask once whether Node.js may accept connections. Don't put the finder behind `tailscale serve`, `tailscale funnel` or another proxy on this computer: proxied requests arrive from 127.0.0.1 and would be treated as the owner.
 
 ## Sources
 

@@ -4,12 +4,16 @@ import { h, icon, S, api, toast, confirmDialog, promptDialog, modal, badge, ext,
 
 const TABS = [['profile', 'Profile'], ['preferences', 'Preferences'], ['profiles', 'Profiles'], ['sources', 'Data sources'], ['evaluation', 'Evaluation'], ['data', 'Backup & data']];
 
+// A remote guest only sees settings for their own profile; the rest belongs to the host.
+const GUEST_TABS = new Set(['profile', 'preferences', 'data']);
+const visibleTabs = () => TABS.filter(([k]) => !S.meta.guest || GUEST_TABS.has(k));
+
 export async function settingsPage(main, tab = 'profile') {
-  if (!TABS.some(([k]) => k === tab)) tab = 'profile';
+  if (!visibleTabs().some(([k]) => k === tab)) tab = 'profile';
   const body = h('div');
   main.replaceChildren(h('div', { class: 'page' },
-    h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Settings'), h('p', {}, `Editing ${S.meta.profiles.find((p) => p.id === S.meta.activeProfileId)?.name || 'this profile'} · stored only on this computer`))),
-    h('nav', { class: 'tabs', role: 'tablist' }, TABS.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(k === tab), class: k === tab ? 'active' : '', onclick: () => go(`settings/${k}`) }, l))),
+    h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Settings'), h('p', {}, `Editing ${S.meta.profiles.find((p) => p.id === S.meta.activeProfileId)?.name || 'this profile'} · ${S.meta.guest ? 'stored on the host computer, visible only to this profile' : 'stored only on this computer'}`))),
+    h('nav', { class: 'tabs', role: 'tablist' }, visibleTabs().map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(k === tab), class: k === tab ? 'active' : '', onclick: () => go(`settings/${k}`) }, l))),
     body));
   const views = { profile: profileTab, preferences: preferencesTab, profiles: profilesTab, sources: sourcesTab, evaluation: evaluationTab, data: dataTab };
   body.replaceChildren(h('div', { class: 'boot' }, h('div', { class: 'spinner' })));
@@ -351,7 +355,7 @@ async function dataTab() {
   return h('div', {},
     h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Appearance'))),
       h('div', { class: 'seg' }, [['dark', 'Dark'], ['light', 'Light']].map(([k, l]) => h('button', { class: theme === k ? 'on' : '', onclick: () => { store.set('finder.theme', k); document.documentElement.dataset.theme = k; go('settings/data'); } }, l)))),
-    h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Backup'), h('p', {}, 'A zip with the database (every profile), résumé files and settings. It contains personal information — keep it private.'))),
+    S.meta.guest ? null : h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Backup'), h('p', {}, 'A zip with the database (every profile), résumé files and settings. It contains personal information — keep it private.'))),
       h('a', { class: 'btn', href: '/api/export/backup.zip', onclick: async (e) => {
         e.preventDefault();
         if (await confirmDialog({ title: 'Export backup?', text: 'The backup contains résumé files, profiles (including eligibility answers and GPA) and application history for every profile. Store it somewhere private and do not upload or share it.', confirm: 'Download backup' })) location.href = '/api/export/backup.zip';
@@ -360,7 +364,7 @@ async function dataTab() {
       h('div', { class: 'row-flex' },
         h('a', { class: 'btn', href: withProfileParam(`/api/export/jobs.csv?filters=${encodeURIComponent(JSON.stringify(S.filters || {}))}`) }, icon('download', 14), 'Current Discover results (.csv)'),
         h('a', { class: 'btn', href: withProfileParam('/api/export/tracker.csv') }, icon('download', 14), 'Applications (.csv)'))),
-    h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Storage'))),
+    S.meta.guest ? null : h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('div', {}, h('h2', {}, 'Storage'))),
       h('dl', { class: 'kv' }, h('dt', {}, 'Data folder'), h('dd', { class: 'mono' }, S.meta.dataDir), h('dt', {}, 'Postings'), h('dd', {}, `${S.meta.counts.open || 0} open · ${S.meta.counts.closed || 0} closed`), h('dt', {}, 'Profiles'), h('dd', {}, S.meta.profiles.length)),
       h('p', { class: 'faint small', style: 'margin-top:10px' }, 'Before each database upgrade the app saves a copy under data/backups automatically.')));
 }
